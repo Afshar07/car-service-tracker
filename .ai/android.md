@@ -17,6 +17,10 @@ Native sources under `capacitor/android/app/src/main/java/com/afshar/carservicet
 
 Widget layout, backgrounds and provider metadata live under `capacitor/android/app/src/main/res/`; registration is in `capacitor/android/app/src/main/AndroidManifest.xml`.
 
+## Launcher icon
+
+Android versions before API 26 keep the existing legacy drawable through the mipmap alias. Android 8+ uses an adaptive icon with the existing dark/lime colors and a centered transparent odometer glyph inside the adaptive safe area. Android 13+ has a separate single-color alpha mask for launchers with themed-icon support. NothingOS and other launchers choose the resulting tint and mask; the app does not force the user's theme. No PWA icon or widget layout is changed.
+
 ## Bridge contract
 
 `app/types/car-widget.ts` and `app/utils/car-widget.client.ts` define the web/native boundary. Calls require a native platform, the available `CarWidget` plugin, and Capacitor's `nativePromise` bridge.
