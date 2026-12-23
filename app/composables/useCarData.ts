@@ -11,9 +11,7 @@ import {
 } from "~/utils/car-database";
 import { updateCarWidget } from "~/utils/car-widget.client";
 import {
-  calculateServiceSummary,
-  estimateCurrentMileage,
-  resolveEffectiveServiceSettings,
+  calculateMileageForecast,
 } from "~/utils/mileage";
 
 import { createMileageBackup, mergeMileageReadings, parseMileageBackup } from "~/utils/mileage-backup";
@@ -32,22 +30,15 @@ export function useCarData() {
   const currentMileageKm = computed(() => readings.value[0]?.mileageKm);
 
   async function syncWidget(): Promise<void> {
-    const estimatedMileageKm = estimateCurrentMileage(readings.value[0]);
-    const effectiveSettings = resolveEffectiveServiceSettings(
-      readings.value,
-      serviceSettings.value,
-    );
-    const summary = calculateServiceSummary(
-      estimatedMileageKm,
-      effectiveSettings,
-      readings.value,
-    );
+    const now = new Date();
+    const { estimatedCurrentMileageKm: estimatedMileageKm, summary } =
+      calculateMileageForecast(readings.value, serviceSettings.value, now);
 
     await updateCarWidget({
       estimatedMileageKm,
       remainingKm: summary.remainingKm,
       status: summary.status,
-      updatedAt: new Date().toISOString(),
+      updatedAt: now.toISOString(),
     });
   }
 
@@ -135,6 +126,7 @@ export function useCarData() {
     currentMileageKm,
     loaded,
     backupWarning,
+    refreshWidget: syncWidget,
     importHistory,
     load,
     addReading,

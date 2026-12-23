@@ -12,6 +12,14 @@ export interface IServiceSettings {
   serviceIntervalKm: number;
 }
 
+export interface IDrivingRate {
+  source: "history" | "default";
+  dailyKm: number;
+  monthlyKm: number;
+  readingCount: number;
+  spanDays: number;
+}
+
 export type TServiceStatus = "on-track" | "due-soon" | "overdue" | "not-configured";
 
 export interface IServiceSummary {
@@ -20,6 +28,12 @@ export interface IServiceSummary {
   status: TServiceStatus;
   estimatedServiceDate?: Date;
   averageDailyKm?: number;
+}
+
+export interface IMileageForecast {
+  estimatedCurrentMileageKm?: number;
+  drivingRate: IDrivingRate;
+  summary: IServiceSummary;
 }
 
 export type TMileageValidationCode =

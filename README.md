@@ -13,10 +13,10 @@ A mobile-first, local-only PWA for recording odometer readings and tracking when
 - JSON history export/sharing and validated import
 - Edit/delete readings, mark service completion, and view Gregorian/Jalali dates
 - Service interval and remaining-distance status
-- Estimated current mileage based on a fixed 2,000 km/month, distinct from confirmed readings
-- Estimated service date when at least seven days of useful history exists
+- Estimated current mileage learned from confirmed history, with 2,000 km/month as a cold-start fallback
+- Estimated service date from the same learned rate, when at least seven days of useful history exists
 - Offline-capable PWA shell
-- Optional Android Capacitor wrapper with native camera/photo picker and home-screen widget
+- Optional Android Capacitor wrapper with native camera/photo picker, home-screen widget, and in-app signed GitHub release updates
 
 No photos leave the device. The app has no backend, account, cloud sync, or AI vision API. Clearing app/browser data or uninstalling the Android app can remove local readings.
 
@@ -25,7 +25,11 @@ No photos leave the device. The app has no backend, account, cloud sync, or AI v
 Normal PWA and Android updates keep local history. On Android, install updates
 with the same app ID and signing key over the existing app. Do not uninstall
 first: uninstalling or clearing app data can delete both history and the automatic
-backup.
+backup. On Android, open Menu → Check for updates to check the latest stable GitHub
+release, read the changelog and download the signed APK. Installation requires
+Android confirmation and may require allowing installs from this app. The APK
+checksum, package identity, version code and signing key are checked before opening
+the installer. The PWA keeps its existing service-worker update flow.
 
 The Android app saves an atomic on-device JSON backup after loading and after
 every history/settings change. If a new WebView database is created, it restores

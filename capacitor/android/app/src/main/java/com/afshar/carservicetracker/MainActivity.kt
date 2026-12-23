@@ -8,6 +8,7 @@ class MainActivity : BridgeActivity() {
         registerPlugin(CarWidgetPlugin::class.java)
         registerPlugin(MileageBackupPlugin::class.java)
         registerPlugin(MlKitOcrPlugin::class.java)
+        registerPlugin(AppUpdatePlugin::class.java)
         super.onCreate(savedInstanceState)
     }
 }

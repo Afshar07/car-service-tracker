@@ -24,7 +24,7 @@ There is no lint script, browser-test script, or root native APK build script. T
 
 `vitest.config.ts` runs `tests/**/*.test.ts` in Node and maps `~` to `app/`.
 
-- `tests/mileage.test.ts`: integer/range/previous-reading validation, warnings, service thresholds, history rate/date estimation, missing configuration and fixed-monthly current-mileage estimation.
+- `tests/mileage.test.ts`: integer/range/previous-reading validation, warnings, service thresholds, history rate/date estimation, missing configuration and cold-start mileage estimation and the adaptive forecast (recency, zero movement, invalid/future readings and anchored service date).
 - `tests/ocr.test.ts`: candidate extraction, synthetic/real seven-segment decoding, padded crops, narrow digits, incomplete-display rejection and initial-crop suggestions.
 - `tests/unit/utils/image-capture.test.ts`: shared image type/15 MiB validation, explicit native sources, local-only file reads, retries, cancellation and permission-error messages with mocked bridge/fetch. This does not exercise a device camera or browser chooser.
 - `tests/ocr-preprocess.test.ts`, `tests/ocr-engine.test.ts`, `tests/unit/utils/mlkit-ocr.test.ts`: glare helpers, engine fallback order, and the ML Kit bridge with a mocked plugin. ML Kit itself and the browser Tesseract worker are not run in Node.
@@ -35,6 +35,8 @@ There is no lint script, browser-test script, or root native APK build script. T
 - `tests/car-data-backup.test.ts`: mocked persistence/bridge recovery, mutation snapshots, failed writes, existing-data precedence, and stale-backup deletion safeguards.
 - `tests/car-database.test.ts`: mocked version-1 preservation, fresh schema creation, atomic import/deletion store selection, and failed transaction completion.
 - `tests/unit/utils/mileage-backup-client.test.ts`: mocked native backup/sharing and browser download/storage retention behavior.
+
+- `tests/unit/utils/app-update.test.ts`: mocked native update bridge and release note formatting. Native checksum/signature/version rejection, progress, installation permission and upgrade preserving local data require APK/device verification.
 
 ## Coverage gaps and manual checks
 

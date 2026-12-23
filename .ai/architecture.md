@@ -32,14 +32,15 @@ The database module does not enforce domain validation itself; capture/edit/sett
 - No server routes or remote data service are implemented. IndexedDB version 2 contains readings, one service-settings record, and an initialization marker. Android also keeps an automatic private JSON backup for fresh-database recovery; JSON export/import is available through Data & backup in the application menu.
 - Photos/crops are transient Blobs/object URLs, not persisted reading fields.
 - The Android widget is a derived, last-known snapshot. It does not independently estimate mileage while the application is closed.
-- Time-dependent computed mileage has no periodic clock trigger in the page; it is not a continuously refreshed live odometer.
+- The dashboard refreshes its forecast each minute and on foregrounding; the widget refreshes when the app loads, resumes or changes data. Neither is a live odometer.
 - Readings marked `servicePerformed` override the manual last-service baseline. Details belong in [domain-contract.md](domain-contract.md).
 - Offline packaging belongs in [pwa.md](pwa.md); image processing in [ocr.md](ocr.md); native integration in [android.md](android.md).
 - `docs/cloud-sync-plan.md` proposes D1, Access, Worker routes, an outbox, and tombstones, but explicitly defers all of them.
 
 ## Menu, dialogs, and release version
 
-- `AppMenu.vue` presents drawer navigation and the version footer; the page handles selection and opens service/data dialogs. It contains no storage operations.
+- `AppMenu.vue` presents drawer navigation and the version footer; the page handles selection and opens service/data/update dialogs. It contains no storage operations.
 - `AppDialog.vue` centralizes native dialog focus containment/background inertness, Escape/backdrop dismissal, safe-area layout, scroll locking, and Vue enter/leave transitions. Capture, edit, service settings, backup and destructive confirmation all use it. Respect reduced motion through shared motion tokens.
+- `AppUpdateDialog.vue` displays native update status, plain-text changelog, byte progress and explicit download/install actions using the shared dialog. The bridge is Android-only.
 - `ServiceSettingsDialog.vue` and `DataBackupDialog.vue` present forms/actions with explicit models/events. Settings validation, backup limits/status and operations remain in the page and `useCarData()`.
 - `scripts/app-version.mjs` reads the exact Android `versionName` at Nuxt configuration time. `nuxt.config.ts` injects it into `appConfig.version`; Vue uses `useAppConfig()`. The release helper continues to bump only Gradle; every local/PWA/Capacitor/release build automatically embeds that source. No browser Gradle parsing or network lookup.

@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import type { IMileageReading, IServiceSettings } from "~/types/car";
 import {
-  DEFAULT_MONTHLY_DRIVING_KM,
-  calculateServiceSummary,
-  estimateCurrentMileage,
+  backtestLatestMileage,
+  calculateMileageForecast,
   resolveEffectiveServiceSettings,
 } from "~/utils/mileage";
 import {
@@ -12,6 +11,7 @@ import {
   requestCarWidgetPin,
 } from "~/utils/car-widget.client";
 
+import { isAppUpdateAvailable } from "~/utils/app-update.client";
 import { createMileageBackup } from "~/utils/mileage-backup";
 import { exportMileageJson } from "~/utils/mileage-backup.client";
 
@@ -21,6 +21,7 @@ const {
   currentMileageKm,
   loaded,
   backupWarning,
+  refreshWidget,
   importHistory,
   load,
   addReading,
@@ -36,6 +37,8 @@ const loadError = ref("");
 const appVersion = useAppConfig().version;
 const showMenu = ref(false);
 const showBackup = ref(false);
+const canUpdate = ref(false);
+const showUpdates = ref(false);
 
 async function exportHistory(): Promise<void> {
   transferBusy.value = true;
@@ -63,6 +66,7 @@ async function importFile(event: Event): Promise<void> {
   try {
     if (file.size > 10 * 1024 * 1024) throw new Error("Choose a JSON backup smaller than 10 MB.");
     const count = await importHistory(await file.text());
+    forecastTime.value = new Date();
     transferMessage.value = `Imported ${count} ${count === 1 ? "reading" : "readings"}. Existing readings and service settings were kept.`;
   }
   catch (error) {
@@ -84,9 +88,14 @@ const serviceIntervalInput = ref("10000");
 const canAddWidget = ref(false);
 const widgetPinMessage = ref("");
 
-const estimatedCurrentMileageKm = computed(() =>
-  estimateCurrentMileage(readings.value[0]),
+const forecastTime = ref(new Date());
+let forecastTimer: ReturnType<typeof setInterval> | undefined;
+const forecast = computed(() =>
+  calculateMileageForecast(readings.value, serviceSettings.value, forecastTime.value),
 );
+const estimatedCurrentMileageKm = computed(() => forecast.value.estimatedCurrentMileageKm);
+const drivingRate = computed(() => forecast.value.drivingRate);
+const previousForecastError = computed(() => backtestLatestMileage(readings.value, forecastTime.value));
 const isMileageEstimated = computed(() =>
   currentMileageKm.value !== undefined
   && estimatedCurrentMileageKm.value !== undefined
@@ -97,9 +106,7 @@ const effectiveServiceSettings = computed<IServiceSettings | undefined>(() =>
   resolveEffectiveServiceSettings(readings.value, serviceSettings.value),
 );
 
-const summary = computed(() =>
-  calculateServiceSummary(estimatedCurrentMileageKm.value, effectiveServiceSettings.value, readings.value),
-);
+const summary = computed(() => forecast.value.summary);
 
 const statusLabel = computed(() => ({
   "on-track": "On track",
@@ -155,6 +162,8 @@ async function refreshWidgetStatus(): Promise<void> {
 
 function handleVisibilityChange(): void {
   if (document.visibilityState === "visible") {
+    forecastTime.value = new Date();
+    void refreshWidget();
     void refreshWidgetStatus();
   }
 }
@@ -170,6 +179,7 @@ async function addWidget(): Promise<void> {
 async function saveReading(reading: IMileageReading): Promise<void> {
   saving.value = true;
   await addReading(reading);
+  forecastTime.value = new Date();
   saving.value = false;
   showCapture.value = false;
   if (!serviceSettings.value) openSettings();
@@ -178,6 +188,7 @@ async function saveReading(reading: IMileageReading): Promise<void> {
 async function saveEditedReading(reading: IMileageReading): Promise<void> {
   saving.value = true;
   await updateReading(reading);
+  forecastTime.value = new Date();
   saving.value = false;
   showEditing.value = false;
 }
@@ -194,18 +205,20 @@ async function saveSettings(): Promise<void> {
 }
 
 const { pendingDelete, deleting, deleteError, requestDelete, cancelDelete, confirmDelete } = useReadingDeletion(removeReading);
-const menuDestination = ref<"service" | "backup">();
-function selectMenu(destination: "service" | "backup"): void {
+const menuDestination = ref<"service" | "backup" | "updates">();
+function selectMenu(destination: "service" | "backup" | "updates"): void {
   showMenu.value = false;
   menuDestination.value = destination;
 }
 function finishMenuNavigation(): void {
   if (menuDestination.value === "service") openSettings();
   else if (menuDestination.value === "backup") showBackup.value = true;
+  else if (menuDestination.value === "updates") showUpdates.value = true;
   menuDestination.value = undefined;
 }
 
 onMounted(async () => {
+  canUpdate.value = isAppUpdateAvailable();
   try {
     await load();
   }
@@ -213,11 +226,14 @@ onMounted(async () => {
     loadError.value = "Could not load your saved history. Close and reopen the app to try again. Your automatic backup has been kept.";
     return;
   }
+  forecastTime.value = new Date();
+  forecastTimer = setInterval(() => { forecastTime.value = new Date(); }, 60_000);
   await refreshWidgetStatus();
   document.addEventListener("visibilitychange", handleVisibilityChange);
 });
 
 onBeforeUnmount(() => {
+  if (forecastTimer !== undefined) clearInterval(forecastTimer);
   document.removeEventListener("visibilitychange", handleVisibilityChange);
 });
 </script>
@@ -246,9 +262,13 @@ onBeforeUnmount(() => {
           <span>{{ isMileageEstimated ? "Estimated current mileage" : "Current mileage" }}</span>
           <strong>{{ formatNumber(estimatedCurrentMileageKm) }}</strong>
           <b>km</b>
-          <small v-if="isMileageEstimated" class="current-mileage__basis">
-            Based on {{ formatNumber(DEFAULT_MONTHLY_DRIVING_KM) }} km/month ·
-            Last confirmed at {{ formatNumber(currentMileageKm) }} km
+          <small class="current-mileage__basis">
+            {{ drivingRate.source === "history" ? "Learned from your history" : "Default until you have a week of history" }} ·
+            {{ formatNumber(drivingRate.monthlyKm) }} km/month
+            <template v-if="isMileageEstimated"> · Last confirmed at {{ formatNumber(currentMileageKm) }} km</template>
+          </small>
+          <small v-if="previousForecastError !== undefined" class="current-mileage__basis">
+            Last reading backtest: {{ previousForecastError === 0 ? "exact" : formatNumber(previousForecastError) + " km " + (previousForecastError > 0 ? "high" : "low") }}
           </small>
         </div>
         <div v-else class="empty-hero">
@@ -343,7 +363,8 @@ onBeforeUnmount(() => {
     </AppDialog>
 
     <ServiceSettingsDialog :open="showSettings" v-model:last-service="lastServiceMileageInput" v-model:interval="serviceIntervalInput" :valid="settingsValid" @close="showSettings = false" @save="saveSettings" />
-    <AppMenu :open="showMenu" :version="appVersion" :ready="loaded" @close="showMenu = false" @select="selectMenu" @closed="finishMenuNavigation" />
+    <AppMenu :open="showMenu" :version="appVersion" :ready="loaded" :can-update="canUpdate" @close="showMenu = false" @select="selectMenu" @closed="finishMenuNavigation" />
+    <AppUpdateDialog :open="showUpdates" @close="showUpdates = false" />
     <DataBackupDialog :open="showBackup" :busy="transferBusy" :message="transferMessage" :error="transferError" :warning="backupWarning" @close="showBackup = false" @export="exportHistory" @import="importFile" />
     <ConfirmDialog :open="!!pendingDelete" :message="pendingDelete ? `Delete the ${formatNumber(pendingDelete.mileageKm)} km reading?` : ''" :busy="deleting" :error="deleteError" @cancel="cancelDelete" @confirm="confirmDelete" />
   </main>

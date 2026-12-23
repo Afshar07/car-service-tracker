@@ -32,13 +32,13 @@ Page service-settings validation requires a nonnegative integer last-service mil
 - Remaining distance ≤ 0 is `overdue`; otherwise ≤ `min(1,000, interval × 0.1)` is `due-soon`; otherwise `on-track`.
 - Missing current mileage or settings yields `not-configured`.
 
-## Two different estimates
+## Adaptive driving forecast
 
-**Current mileage:** `estimateCurrentMileage()` adds elapsed days × 2,000 km / (365.2425 / 12) to the latest reading, rounded to a whole kilometer. The monthly rate is an optional function argument, not a saved user setting. Future reading dates contribute zero elapsed days. Missing reading, invalid dates, or invalid/negative monthly rate yield `undefined`.
-
-**Service date:** `calculateAverageDailyKm()` sorts history oldest-first and divides the endpoint mileage increase by elapsed days. It requires at least two readings spanning seven days and positive movement. `calculateServiceSummary()` projects a date only with a usable average and positive remaining distance.
-
-Dashboard and widget summaries use estimated current mileage; the displayed last-confirmed reading remains separately available. Never conflate the fixed monthly estimate with the history-derived driving rate.
+- `calculateDrivingRate()` learns from confirmed chronological readings up to the forecast time. Invalid readings are excluded; decreasing history or conflicting equal timestamps falls back. Identical equal-time readings contribute no additional exposure.
+- With fewer than seven days of history, use the 2,000 km/month default. With one or two valid intervals spanning at least seven days, use total distance / elapsed days. More intervals progressively introduce duration-weighted recency (90-day half-life, full weight after six intervals). Zero movement is a valid learned rate.
+- `calculateMileageForecast()` uses the same rate for estimated current mileage and service date. Round estimated mileage to whole km; keep the latest confirmed reading distinct. Anchor the service date to the latest usable reading plus remaining distance at the learned rate, so reopening the app does not shift the date through rounding. Do not predict a date from the fallback, zero movement, or overdue readings.
+- The dashboard and widget snapshot call the shared forecast; it is derived on demand, not stored or synced. Dashboard refreshes while open and when visible; widget snapshots refresh on load/resume/mutation but do not independently advance while the app is closed.
+- The learned rate is not a statistical guarantee. `backtestLatestMileage()` reconstructs the latest prediction using strictly earlier readings and shows signed error when enough history exists; it is not a recorded historical forecast or proof of future accuracy. No private history is needed in repository tests.
 
 ## Mutation boundary
 
