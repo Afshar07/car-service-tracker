@@ -170,32 +170,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.plan.outputs.tag }}
           APK_PATH: ${{ steps.release.outputs.apk }}
-        run: |
-          set -euo pipefail
-          # Never move an existing tag. Reserve exactly the tested commit.
-          remote_tag=$(git ls-remote --tags --refs origin "refs/tags/$RELEASE_TAG")
-          if [[ -z "$remote_tag" ]]; then
-            gh api --method POST "repos/${GITHUB_REPOSITORY}/git/refs" \
-              -f ref="refs/tags/$RELEASE_TAG" -f sha="$GITHUB_SHA" >/dev/null
-          fi
-          git fetch origin "refs/tags/$RELEASE_TAG:refs/tags/$RELEASE_TAG"
-          [[ "$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")" == "$GITHUB_SHA" ]]
-
-          existing=$(gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases" | jq --arg tag "$RELEASE_TAG" '[.[][] | select(.tag_name == $tag)]')
-          if jq -e 'length == 0' <<< "$existing" >/dev/null; then
-            notes="releases/$RELEASE_TAG.md"
-            args=(--generate-notes)
-            if [[ -s "$notes" ]]; then args=(--notes-file "$notes"); fi
-            gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --target "$GITHUB_SHA" \
-              --draft --title "Car Service Tracker $RELEASE_TAG" "${args[@]}"
-          else
-            # A previously interrupted run may have created a draft. Never replace a public release.
-            jq -e 'length == 1 and .[0].draft == true' <<< "$existing" >/dev/null
-          fi
-          gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases" | jq -e --arg tag "$RELEASE_TAG" '[.[][] | select(.tag_name == $tag)] | length == 1 and .[0].draft' >/dev/null
-          gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" "$APK_PATH" "$APK_PATH.sha256" --clobber
-          gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases" \
-            | jq -e --arg tag "$RELEASE_TAG" --arg apk "$APK_PATH" '[.[][] | select(.tag_name == $tag)] | length == 1 and .[0].draft and (.[0].assets | any(.name == $apk and .state == "uploaded") and any(.name == ($apk + ".sha256") and .state == "uploaded"))' >/dev/null
-          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
-          gh api "repos/${GITHUB_REPOSITORY}/releases/tags/$RELEASE_TAG" \
-            | jq -e --arg apk "$APK_PATH" '(.draft | not) and (.assets | any(.name == $apk and .state == "uploaded") and any(.name == ($apk + ".sha256") and .state == "uploaded"))'
+        run: bash scripts/publish-android-release.sh
