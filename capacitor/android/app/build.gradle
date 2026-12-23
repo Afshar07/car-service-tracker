@@ -16,6 +16,7 @@ android {
         applicationId "com.afshar.carservicetracker"
         minSdkVersion 24
         targetSdkVersion 36
+        // Gradle is the source of truth for release tags and APK versions.
         versionCode 4
         versionName "1.2.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"

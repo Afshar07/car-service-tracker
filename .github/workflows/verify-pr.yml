@@ -44,7 +44,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "9.1.0"
-      - run: gradle --no-daemon assembleDebug testDebugUnitTest
+      - run: gradle --no-daemon assembleDebug assembleRelease testDebugUnitTest
         working-directory: capacitor/android
+      - name: Verify unsigned release APK identity and version metadata
+        run: node scripts/release-plan.mjs --verify-apk "$ANDROID_HOME/build-tools/35.0.0/aapt" capacitor/android/app/build/outputs/apk/release/app-release-unsigned.apk
       - name: Verify debug APK identity and version metadata
         run: node scripts/release-plan.mjs --verify-apk "$ANDROID_HOME/build-tools/35.0.0/aapt" capacitor/android/app/build/outputs/apk/debug/app-debug.apk
