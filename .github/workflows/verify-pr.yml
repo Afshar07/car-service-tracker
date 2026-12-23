@@ -11,6 +11,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: pnpm/action-setup@v4
         with:
           version: 10
@@ -21,6 +24,15 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm --dir capacitor install --ignore-workspace --frozen-lockfile
+      - name: Validate release plan when version changes
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          if git diff "$BASE_SHA" HEAD -- capacitor/android/app/build.gradle | grep -E '^[-+][[:space:]]*version(Name|Code)[[:space:]]' >/dev/null; then
+            node scripts/release-plan.mjs
+          fi
       - run: pnpm exec nuxt prepare
       - run: pnpm test
       - run: pnpm exec nuxt typecheck
@@ -34,3 +46,5 @@ jobs:
           gradle-version: "9.1.0"
       - run: gradle --no-daemon assembleDebug testDebugUnitTest
         working-directory: capacitor/android
+      - name: Verify debug APK identity and version metadata
+        run: node scripts/release-plan.mjs --verify-apk "$ANDROID_HOME/build-tools/35.0.0/aapt" capacitor/android/app/build/outputs/apk/debug/app-debug.apk

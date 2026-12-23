@@ -80,17 +80,15 @@ Android SDK Platform 36, and Build-Tools 35.0.0. Java/Kotlin bytecode targets
 remain 21. See [the Android guide](docs/android-widget.md) for setup, local
 build/signing, widget behavior, and the four GitHub signing secrets.
 
-After committing and pushing/merging all changes into `main`, run:
+Release from main by merging an increment of both Android `versionName` and
+`versionCode` in `capacitor/android/app/build.gradle`. The CI workflow tests,
+builds, signs, verifies the APK's actual version, and publishes a matching
+stable tag/release with APK and SHA-256 assets. No manual tag or GitHub release
+is needed. Optional `releases/vX.Y.Z.md` supplies concise update notes.
 
-```bash
-pnpm release
-```
-
-The interactive helper chooses a stable version, updates Android version
-name/code, and asks for explicit confirmation before committing, tagging,
-atomically pushing, and publishing the GitHub release. It requires Git,
-authenticated GitHub CLI, and a clean, synchronized `main` checkout. Publishing
-the release triggers CI to build/sign the APK and attach it with a checksum;
-a plain push does not trigger that workflow.
+Alternatively, on a clean and synchronized local main checkout, run
+`pnpm release` to commit and push the version bump after confirmation.
+The workflow can also be rerun for the same version-bump commit after a failed build.
+Install signed APKs over the existing app; do not uninstall.
 
 Agent context is routed through [AGENTS.md](AGENTS.md) and [.ai/README.md](.ai/README.md).

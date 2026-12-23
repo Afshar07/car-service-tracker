@@ -1,27 +1,70 @@
 name: Build Android APK
 
 on:
-  release:
-    types: [published]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'capacitor/android/app/build.gradle'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: android-release-${{ github.event.release.id }}
+  group: car-service-tracker-android-release
   cancel-in-progress: false
 
 jobs:
   build-and-release:
-    if: github.event.release.target_commitish == 'main' && github.event.release.prerelease == false
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Plan release from Gradle version
+        id: plan
+        run: node scripts/release-plan.mjs
+
+      - name: Check existing release
+        id: existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.plan.outputs.tag }}
+          APK_NAME: ${{ steps.plan.outputs.apk }}
+        run: |
+          set -euo pipefail
+          existing=$(gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases" | jq --arg tag "$RELEASE_TAG" '[.[][] | select(.tag_name == $tag)]')
+          if jq -e 'length > 0 and .[0].draft == false' <<< "$existing" >/dev/null; then
+            [[ "$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")" == "$GITHUB_SHA" ]]
+            jq -e --arg apk "$APK_NAME" '.[0].assets | any(.name == $apk and .state == "uploaded") and any(.name == ($apk + ".sha256") and .state == "uploaded")' <<< "$existing" >/dev/null
+            echo "Release already published with both assets."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Validate signing secrets
+        if: steps.existing.outputs.skip != 'true'
         shell: bash
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -36,54 +79,52 @@ jobs:
             fi
           done
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 10
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-
       - name: Install PWA dependencies
+        if: steps.existing.outputs.skip != 'true'
         run: pnpm install --frozen-lockfile
 
       - name: Install Capacitor dependencies
+        if: steps.existing.outputs.skip != 'true'
         working-directory: capacitor
-        run: pnpm install --ignore-workspace --no-frozen-lockfile
+        run: pnpm install --ignore-workspace --frozen-lockfile
 
       - name: Prepare Nuxt types
+        if: steps.existing.outputs.skip != 'true'
         run: pnpm exec nuxt prepare
 
       - name: Run unit tests
+        if: steps.existing.outputs.skip != 'true'
         run: pnpm test
 
       - name: Typecheck Nuxt
+        if: steps.existing.outputs.skip != 'true'
         run: pnpm exec nuxt typecheck
 
       - name: Generate and sync Android app
+        if: steps.existing.outputs.skip != 'true'
         working-directory: capacitor
         run: pnpm sync
 
       - name: Set up Java
+        if: steps.existing.outputs.skip != 'true'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "25"
 
       - name: Set up Gradle
+        if: steps.existing.outputs.skip != 'true'
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "9.1.0"
 
       - name: Build release APK
+        if: steps.existing.outputs.skip != 'true'
         working-directory: capacitor/android
-        run: gradle --no-daemon assembleRelease
+        run: gradle --no-daemon assembleRelease testDebugUnitTest
 
       - name: Align, sign, and verify release APK
+        if: steps.existing.outputs.skip != 'true'
         shell: bash
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -111,33 +152,61 @@ jobs:
           "${TOOLS}/apksigner" verify --verbose \
             "${APK_DIR}/car-service-tracker-release.apk"
 
-      - name: Prepare release files
+      - name: Verify APK metadata and prepare release assets
+        if: steps.existing.outputs.skip != 'true'
         id: release
         env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          APK_NAME: ${{ steps.plan.outputs.apk }}
         run: |
-          APK_NAME="car-service-tracker-${RELEASE_TAG}.apk"
-          cp capacitor/android/app/build/outputs/apk/release/car-service-tracker-release.apk "${APK_NAME}"
-          sha256sum "${APK_NAME}" > "${APK_NAME}.sha256"
-          echo "tag=${RELEASE_TAG}" >> "${GITHUB_OUTPUT}"
-          echo "apk=${APK_NAME}" >> "${GITHUB_OUTPUT}"
+          set -euo pipefail
+          cp capacitor/android/app/build/outputs/apk/release/car-service-tracker-release.apk "$APK_NAME"
+          node scripts/release-plan.mjs --verify-apk "$ANDROID_HOME/build-tools/35.0.0/aapt" "$APK_NAME"
+          sha256sum "$APK_NAME" > "$APK_NAME.sha256"
+          sha256sum -c "$APK_NAME.sha256"
+          echo "apk=$APK_NAME" >> "$GITHUB_OUTPUT"
 
       - name: Upload workflow artifact
+        if: steps.existing.outputs.skip != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: car-service-tracker-android
+          if-no-files-found: error
           path: |
             ${{ steps.release.outputs.apk }}
             ${{ steps.release.outputs.apk }}.sha256
 
-      - name: Upload APK to published release
+      - name: Publish signed Android release
+        if: steps.existing.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+          RELEASE_TAG: ${{ steps.plan.outputs.tag }}
           APK_PATH: ${{ steps.release.outputs.apk }}
         run: |
-          gh release upload "${RELEASE_TAG}" \
-            "${APK_PATH}" \
-            "${APK_PATH}.sha256" \
-            --repo "${GITHUB_REPOSITORY}" \
-            --clobber
+          set -euo pipefail
+          # Never move an existing tag. Reserve exactly the tested commit.
+          remote_tag=$(git ls-remote --tags --refs origin "refs/tags/$RELEASE_TAG")
+          if [[ -z "$remote_tag" ]]; then
+            gh api --method POST "repos/${GITHUB_REPOSITORY}/git/refs" \
+              -f ref="refs/tags/$RELEASE_TAG" -f sha="$GITHUB_SHA" >/dev/null
+          fi
+          git fetch origin "refs/tags/$RELEASE_TAG:refs/tags/$RELEASE_TAG"
+          [[ "$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")" == "$GITHUB_SHA" ]]
+
+          existing=$(gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases" | jq --arg tag "$RELEASE_TAG" '[.[][] | select(.tag_name == $tag)]')
+          if jq -e 'length == 0' <<< "$existing" >/dev/null; then
+            notes="releases/$RELEASE_TAG.md"
+            args=(--generate-notes)
+            if [[ -s "$notes" ]]; then args=(--notes-file "$notes"); fi
+            gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --target "$GITHUB_SHA" \
+              --draft --title "Car Service Tracker $RELEASE_TAG" "${args[@]}"
+          else
+            # A previously interrupted run may have created a draft. Never replace a public release.
+            jq -e 'length == 1 and .[0].draft == true' <<< "$existing" >/dev/null
+          fi
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft | jq -e '.isDraft' >/dev/null
+          gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" "$APK_PATH" "$APK_PATH.sha256" --clobber
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,assets \
+            | jq -e --arg apk "$APK_PATH" '.isDraft and (.assets | any(.name == $apk and .state == "uploaded") and any(.name == ($apk + ".sha256") and .state == "uploaded"))' >/dev/null
+          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,assets,url \
+            | jq -e --arg apk "$APK_PATH" '(.isDraft | not) and (.assets | any(.name == $apk and .state == "uploaded") and any(.name == ($apk + ".sha256") and .state == "uploaded"))'

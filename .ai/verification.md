@@ -28,7 +28,7 @@ There is no lint script, browser-test script, or root native APK build script. T
 - `tests/ocr.test.ts`: candidate extraction, synthetic/real seven-segment decoding, padded crops, narrow digits, incomplete-display rejection and initial-crop suggestions.
 - `tests/unit/utils/image-capture.test.ts`: shared image type/15 MiB validation, explicit native sources, local-only file reads, retries, cancellation and permission-error messages with mocked bridge/fetch. This does not exercise a device camera or browser chooser.
 - `tests/ocr-preprocess.test.ts`, `tests/ocr-engine.test.ts`, `tests/unit/utils/mlkit-ocr.test.ts`: glare helpers, engine fallback order, and the ML Kit bridge with a mocked plugin. ML Kit itself and the browser Tesseract worker are not run in Node.
-- `tests/release-script.test.ts`: version bumping and release-helper safeguards with mocked Git/GitHub commands; tests must never publish a real release.
+- `tests/release-script.test.ts`: version bumping and release-trigger safeguards with mocked Git commands. `tests/release-plan.test.ts` covers tag/code monotonicity and APK identity/version gates; tests must never publish a real release.
 - PNG/JPEG pixels are decoded with `pngjs` and `jpeg-js`. These tests do not run the real browser Tesseract worker.
 
 - `tests/mileage-backup.test.ts`: full JSON round trips, malformed backups, deduplication, conflicts, and chronological validation.

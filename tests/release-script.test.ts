@@ -7,11 +7,10 @@ const path = "capacitor/android/app/build.gradle";
 function harness(answers = ["", "release v1.2.1"], override?: (command: string, args: string[], count: number) => string | undefined) {
   let contents = source;
   let committed = false;
-  let pushed = false;
   const calls: string[][] = [];
   const run = vi.fn((command: string, args: string[]) => {
     calls.push([command, ...args]);
-    const replacement = override?.(command, args, calls.filter((call) => call.join(" ") === [command, ...args].join(" ")).length);
+    const replacement = override?.(command, args, calls.filter(call => call.join(" ") === [command, ...args].join(" ")).length);
     if (replacement !== undefined) return replacement;
     const key = [command, ...args].join(" ");
     if (key === "git branch --show-current") return "main";
@@ -19,10 +18,7 @@ function harness(answers = ["", "release v1.2.1"], override?: (command: string, 
     if (key === "git rev-parse HEAD") return committed ? "bump-sha" : "initial-sha";
     if (key === "git rev-parse refs/remotes/origin/main") return "initial-sha";
     if (key.startsWith("git remote get-url")) return "git@github.com:owner/repo.git";
-    if (key.startsWith("gh repo view")) return "owner/repo";
     if (key.startsWith("git commit")) committed = true;
-    if (key.startsWith("git push")) pushed = true;
-    if (key.startsWith("git ls-remote")) return pushed ? "bump-sha\trefs/tags/v1.2.1" : "";
     return "";
   });
   const write = vi.fn((value: string) => { contents = value; });
@@ -71,13 +67,12 @@ describe("stable Android versions", () => {
   });
 });
 
-describe("interactive release", () => {
+describe("optional interactive release trigger", () => {
   it.each([{ answers: ["cancel"] }, { answers: ["", "no"] }, { answers: ["", "yes"] }])("cancels without modifications for $answers", async ({ answers }) => {
     const h = harness([...answers]);
     await runRelease(h.options);
     expect(h.write).not.toHaveBeenCalled();
-    expect(h.calls.some((call) => ["add", "commit", "push"].includes(call[1]))).toBe(false);
-    expect(h.log).toHaveBeenCalledWith("Cancelled. No files changed.");
+    expect(h.calls.some(call => ["add", "commit", "push"].includes(call[1]!))).toBe(false);
   });
 
   it("refuses noninteractive execution but allows help without commands", async () => {
@@ -88,110 +83,50 @@ describe("interactive release", () => {
   });
 
   it.each([
-    ["git --version", "missing git"],
-    ["gh --version", "missing gh"],
-    ["gh auth status --hostname github.com", "not authenticated"],
-    ["git fetch origin main", "network failure"],
-    ["git ls-remote --tags origin refs/tags/v1.2.1", "remote unavailable"],
-    ["gh api --hostname github.com --paginate repos/owner/repo/releases --jq .[].tag_name", "API authentication failed"],
-  ])("fails closed when %s fails", async (key, message) => {
-    const h = harness(undefined, (command, args) => { if ([command, ...args].join(" ") === key) throw new Error(message); });
-    await expect(runRelease(h.options)).rejects.toThrow(message);
-    expect(h.write).not.toHaveBeenCalled();
-  });
-
-  it.each([
     ["git branch --show-current", "feature", "main"],
     ["git status --porcelain --untracked-files=all", "?? notes.txt", "clean"],
-    ["git status --porcelain --untracked-files=all", " M tracked.txt", "clean"],
     ["git rev-parse refs/remotes/origin/main", "different", "synchronized"],
-    ["git tag --list v1.2.1", "v1.2.1", "Local tag"],
-    ["git ls-remote --tags origin refs/tags/v1.2.1", "sha\trefs/tags/v1.2.1", "Remote tag"],
-    ["gh api --hostname github.com --paginate repos/owner/repo/releases --jq .[].tag_name", "v1.2.1", "already exists"],
-    ["gh repo view https://github.com/owner/repo --json nameWithOwner --jq .nameWithOwner", "wrong/repo", "does not agree"],
     ["git remote get-url --push --all origin", "https://github.com/other/repo.git", "push URL"],
-  ])("refuses unsafe preflight %s", async (key, output, message) => {
+  ])("rejects unsafe preflight %s", async (key, output, message) => {
     const h = harness(undefined, (command, args) => [command, ...args].join(" ") === key ? output : undefined);
     await expect(runRelease(h.options)).rejects.toThrow(message);
     expect(h.write).not.toHaveBeenCalled();
   });
 
-  it.each(["git status --porcelain --untracked-files=all", "git rev-parse HEAD"])("rechecks concurrent changes in %s after confirmation", async (key) => {
-    const h = harness(undefined, (command, args, count) => [command, ...args].join(" ") === key && count === 2 ? "concurrent change" : undefined);
-    await expect(runRelease(h.options)).rejects.toThrow();
+  it("does not publish, tag, or need an authenticated gh session", async () => {
+    const h = harness();
+    await runRelease(h.options);
+    expect(h.contents()).toBe(source.replace("versionCode 7", "versionCode 8").replace('"1.2"', '"1.2.1"'));
+    expect(h.calls).toContainEqual(["git", "commit", "--only", "-m", "chore: release v1.2.1", "--", path]);
+    expect(h.calls).toContainEqual(["git", "push", "origin", "bump-sha:main"]);
+    expect(h.calls.some(call => call[0] === "gh" || call[1] === "tag")).toBe(false);
+  });
+
+  it("chooses a version above a reserved higher release tag even if Gradle still has an older version", async () => {
+    const h = harness(["", "release v1.3.1"], (command, args) =>
+      command === "git" && args[0] === "ls-remote" ? "sha\trefs/tags/v1.3.0" : undefined);
+    await runRelease(h.options);
+    expect(h.contents()).toContain('versionName "1.3.1"');
+  });
+
+  it("fails closed if Git cannot read remote tags", async () => {
+    const h = harness(undefined, (command, args) => { if (command === "git" && args[0] === "ls-remote") throw new Error("offline"); });
+    await expect(runRelease(h.options)).rejects.toThrow("offline");
     expect(h.write).not.toHaveBeenCalled();
   });
 
-  it("commits only Gradle, pins the tag and atomically pushes it before verified publication", async () => {
-    const h = harness();
-    await runRelease(h.options);
+  it("rechecks a concurrent tag or branch change after confirmation", async () => {
+    const h = harness(undefined, (command, args, count) =>
+      command === "git" && args[0] === "ls-remote" && count === 2 ? "sha\trefs/tags/v1.2.1" : undefined);
+    await expect(runRelease(h.options)).rejects.toThrow("changed");
+    expect(h.write).not.toHaveBeenCalled();
+  });
+
+  it.each(["add", "commit", "push"])("preserves work after %s fails", async operation => {
+    const h = harness(undefined, (command, args) => { if (command === "git" && args[0] === operation) throw new Error("failed"); });
+    await expect(runRelease(h.options)).rejects.toThrow("failed");
     expect(h.write).toHaveBeenCalledOnce();
-    expect(h.contents()).toBe(source.replace("versionCode 7", "versionCode 8").replace('"1.2"', '"1.2.1"'));
-    const commands = h.calls.map((call) => call.join(" "));
-    const expected = [
-      `git add -- ${path}`,
-      `git commit --only -m chore: release v1.2.1 -- ${path}`,
-      "git tag v1.2.1 bump-sha",
-       "git push --atomic origin bump-sha:main refs/tags/v1.2.1",
-       "gh release create v1.2.1 --repo github.com/owner/repo --target main --verify-tag --generate-notes",
-    ];
-    const indices = expected.map((command) => commands.indexOf(command));
-    expect(indices.every((index) => index >= 0)).toBe(true);
-    expect(indices).toEqual([...indices].sort((a, b) => a - b));
-    expect(h.log.mock.calls.flat().join("\n")).toContain("APK assets arrive later");
-  });
-
-  it("explicitly pins all GitHub operations to github.com despite ambient host and repo", async () => {
-    vi.stubEnv("GH_HOST", "wrong.example.com");
-    vi.stubEnv("GH_REPO", "wrong.example.com/wrong/repo");
-    try {
-      const h = harness();
-      await runRelease(h.options);
-      expect(h.calls).toContainEqual(["gh", "auth", "status", "--hostname", "github.com"]);
-      expect(h.calls).toContainEqual(["gh", "repo", "view", "https://github.com/owner/repo", "--json", "nameWithOwner", "--jq", ".nameWithOwner"]);
-      for (const call of h.calls.filter((call) => call[0] === "gh" && call[1] === "api")) {
-        expect(call[call.indexOf("--hostname") + 1]).toBe("github.com");
-      }
-      expect(h.calls).toContainEqual(["gh", "release", "create", "v1.2.1", "--repo", "github.com/owner/repo", "--target", "main", "--verify-tag", "--generate-notes"]);
-    } finally {
-      vi.unstubAllEnvs();
-    }
-  });
-
-  it.each([["minor", "1.3.0"], ["major", "2.0.0"], ["custom", "4.5.6"]])("releases selected %s version", async (choice, version) => {
-    const answers = choice === "custom" ? [choice, version, `release v${version}`] : [choice, `release v${version}`];
-    const h = harness(answers, (command, args) => command === "git" && args[0] === "ls-remote" && h.calls.some((call) => call[1] === "push") ? `bump-sha\trefs/tags/v${version}` : undefined);
-    await runRelease(h.options);
-    expect(h.contents()).toContain(`versionName "${version}"`);
-    expect(h.calls).toContainEqual(["git", "tag", `v${version}`, "bump-sha"]);
-  });
-
-  it.each([
-    ["add", "not committed"],
-    ["commit", "not committed"],
-    ["push", "local tag created but atomic push failed"],
-    ["release", "pushed but GitHub release failed"],
-  ])("preserves changes and explains recovery after %s failure", async (operation, phase) => {
-    const h = harness(undefined, (command, args) => {
-      if (args[0] === operation && (operation !== "release" || command === "gh")) throw new Error("operation failed");
-    });
-    await expect(runRelease(h.options)).rejects.toThrow("operation failed");
-    expect(h.write).toHaveBeenCalledOnce();
-    const logs = h.log.mock.calls.flat().join("\n");
-    expect(logs).toContain(phase);
-    expect(logs).toContain("Recovery:");
-    expect(logs).toContain("no automatic rollback or retry");
-    if (operation === "push") {
-      expect(logs).toContain("git push --atomic origin bump-sha:main refs/tags/v1.2.1");
-      expect(logs).not.toContain("HEAD:main");
-    }
-    if (operation === "release") expect(logs).toContain("--repo github.com/owner/repo");
-    expect(h.calls.some((call) => ["reset", "clean", "revert"].includes(call[1]))).toBe(false);
-  });
-
-  it("does not publish if the pushed tag no longer matches the bump commit", async () => {
-    const h = harness(undefined, (command, args, count) => command === "git" && args[0] === "ls-remote" && count === 3 ? "wrong-sha\trefs/tags/v1.2.1" : undefined);
-    await expect(runRelease(h.options)).rejects.toThrow("version-bump commit");
-    expect(h.calls.some((call) => call[0] === "gh" && call[1] === "release")).toBe(false);
+    expect(h.log.mock.calls.flat().join("\n")).toContain("Recovery:");
+    expect(h.calls.some(call => ["reset", "clean", "revert"].includes(call[1]!))).toBe(false);
   });
 });
