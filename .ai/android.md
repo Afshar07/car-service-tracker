@@ -8,9 +8,10 @@ Capture uses explicit camera/library sources via `app/utils/image-capture.client
 
 Native sources under `capacitor/android/app/src/main/java/com/afshar/carservicetracker/`:
 
-- `MainActivity.kt`: registers `CarWidget` and `MileageBackup` with Capacitor.
+- `MainActivity.kt`: registers `CarWidget`, `MileageBackup`, `MlKitOcr` and `AppUpdate` with Capacitor.
 - `MileageBackupPlugin.kt`: atomically stores/reads the on-device history backup and opens the Android share sheet for JSON exports through the existing cache FileProvider.
 - `MlKitOcrPlugin.kt`: `recognize({ image: base64 }) → { text }` using bundled `com.google.mlkit:text-recognition` (about 4 MB, offline; images are decoded with a 2048 px long-edge cap, OutOfMemoryError rejects so the web side falls back; no Play Services model download, no network permission). Registered in `MainActivity.kt`.
+- `AppUpdatePlugin.kt`: checks the project's latest stable GitHub release, downloads the exact APK/checksum to app cache, verifies SHA-256, package identity, version and installed signer, then requests the system installer. No arbitrary download URLs are accepted from the web layer. Android permission and installer confirmation remain user-controlled.
 - `CarWidgetPlugin.kt`: persists snapshots, returns widget status, and requests launcher pinning.
 - `CarServiceWidgetProvider.kt`: renders the saved state with Android RemoteViews and opens the app when tapped.
 
@@ -24,7 +25,7 @@ Widget layout, backgrounds and provider metadata live under `capacitor/android/a
 - `getStatus()`: reports whether widgets are added and their count.
 - `requestPin()`: reports pin support and whether the request was issued, not proof that the launcher/user completed placement.
 
-`useCarData()` computes and pushes snapshots after load and each data/settings mutation. `index.vue` checks widget status on mount and when the document becomes visible. Web update failures are caught/logged; native availability gates the widget UI.
+`useCarData()` computes and pushes snapshots after load and each data/settings mutation. `index.vue` checks widget status on mount and when the document becomes visible. Web update failures are caught/logged; native availability gates the widget UI. The Android-only update entry uses the shared `AppDialog` and tokens; browser PWA updates are unchanged. GitHub API and release asset requests occur only after a manual check/download, not in the background. The app never uninstalls an older version.
 
 ## Behavior and limitations
 

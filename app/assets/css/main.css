@@ -163,3 +163,18 @@ button, a { -webkit-tap-highlight-color: var(--color-focus-ring); }
   .modal-enter-from .modal__sheet, .modal-leave-to .modal__sheet,
   .modal-enter-from .app-menu, .modal-leave-to .app-menu { transform: none; }
 }
+
+/* Android update dialog: use existing semantic palette and panel rhythm. */
+.update-card { display: grid; gap: 10px; padding: 18px; margin: 18px 0; border: 1px solid var(--color-border); border-radius: 20px; background: var(--color-surface-muted); }
+.update-card p { margin: 0; }
+.update-version { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.update-version strong { font-size: 24px; letter-spacing: -.035em; }
+.update-version span { font-size: 13px; color: var(--color-text-muted); }
+.update-notes { margin: 20px 0; }
+.update-notes h3 { margin: 0 0 12px; font-size: 17px; }
+.update-notes ul { display: grid; gap: 10px; margin: 0; padding: 0 0 0 22px; color: var(--color-text); line-height: 1.5; }
+.update-notes li::marker { color: var(--color-success); }
+.update-progress { width: 100%; height: 12px; border: 0; border-radius: 99px; overflow: hidden; accent-color: var(--color-accent-strong); }
+.update-progress::-webkit-progress-bar { background: var(--color-border); border-radius: 99px; }
+.update-progress::-webkit-progress-value { background: var(--color-accent-strong); border-radius: 99px; transition: width var(--motion-normal) var(--motion-easing-standard); }
+@media (prefers-reduced-motion: reduce) { .update-progress::-webkit-progress-value { transition: none; } }

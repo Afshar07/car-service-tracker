@@ -20,7 +20,7 @@ Implemented extensions include editing/deleting readings, marking service comple
 - Remain local-only and usable offline after shell/OCR assets are cached. Do not introduce image uploads, authentication, telemetry, or cloud dependencies without an explicit requirement.
 - IndexedDB readings/settings are the application data. The native widget stores only a derived snapshot, not a second database of readings.
 - Preserve existing local records when changing storage. Schema changes need an upgrade strategy, not deletion/recreation of the database.
-- Keep the fixed monthly mileage estimate distinct from the history-derived service-date estimate.
+- Use one history-derived driving rate for current mileage and service date; preserve confirmed readings and the cold-start fallback.
 - The Cloudflare D1/Access/Worker architecture in `docs/cloud-sync-plan.md` is not implemented or approved for current work.
 
 Source anchors: `app/types/car.ts`, `app/composables/useCarData.ts`, `app/utils/car-database.ts`, `app/utils/mileage.ts`, and `docs/android-widget.md`.
