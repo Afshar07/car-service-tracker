@@ -1,0 +1,45 @@
+name: Diagnose v1.2.1 installation
+on:
+  push:
+    branches: [diagnostics/install-v121]
+permissions:
+  contents: read
+jobs:
+  install-published-apks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - name: Download exact signed releases
+        run: |
+          set -euo pipefail
+          for v in v1.1.0 v1.2.1; do
+            curl -fsSL --retry 3 "https://github.com/Afshar07/car-service-tracker/releases/download/$v/car-service-tracker-$v.apk" -o "$v.apk"
+          done
+          echo "7039741599d5ba358c70b896cac1a513daa6ff181b8b0ec901ad23a423c2d1e6  v1.1.0.apk" | sha256sum -c
+          echo "694ae6969d0da5f52c6f34f2131dc4758ce3b91cb2605914a03652bced1191f0  v1.2.1.apk" | sha256sum -c
+      - name: Boot Android 16 emulator and test installation
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo chmod 666 /dev/kvm
+          sdkmanager --install "system-images;android-36;google_apis;x86_64" "emulator"
+          echo no | avdmanager create avd --force --name release-test --package "system-images;android-36;google_apis;x86_64"
+          "$ANDROID_HOME/emulator/emulator" -avd release-test -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect > /tmp/emulator.log 2>&1 &
+          trap 'adb emu kill || true; tail -50 /tmp/emulator.log' EXIT
+          timeout 300 bash -c 'adb wait-for-device; until [[ $(adb shell getprop sys.boot_completed | tr -d "\r") == 1 ]]; do sleep 3; done'
+          adb shell getprop ro.build.version.release
+          adb shell getprop ro.product.cpu.abi
+          adb logcat -c
+          adb install --no-streaming v1.1.0.apk
+          adb shell dumpsys package com.afshar.carservicetracker | grep -E 'versionCode=|versionName='
+          set +e
+          adb install -r --no-streaming v1.2.1.apk
+          upgraded=$?
+          adb shell dumpsys package com.afshar.carservicetracker | grep -E 'versionCode=|versionName='
+          adb uninstall com.afshar.carservicetracker
+          adb install --no-streaming v1.2.1.apk
+          fresh=$?
+          adb shell dumpsys package com.afshar.carservicetracker | grep -E 'versionCode=|versionName='
+          adb logcat -d -s PackageManager PackageInstaller PackageInstallerSession installd
+          echo "upgrade status=$upgraded; fresh install status=$fresh"
+          [[ "$upgraded" == 0 && "$fresh" == 0 ]]
