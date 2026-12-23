@@ -51,20 +51,18 @@ gradle -p capacitor/android --no-daemon assembleDebug
 
 `sync` first runs root static generation, then `cap sync android`; `open` optionally opens Android Studio. There is no separate package build script for the native APK. `app/utils/image-capture.client.ts` uses the Camera plugin via the native bridge for explicit camera/library selection; it only fetches same-origin `/_capacitor_file_/` URLs. Browser/PWA capture retains file inputs. See `ocr.md` for capture validation and `docs/android-widget.md` for native permission/FileProvider constraints. Inspect `.github/workflows/android-release.yml` before modifying release behavior.
 
-The current workflow uses Node 22, pnpm 10, Temurin JDK 25 and Gradle 9.1.0, runs unit tests/typechecking, generates/syncs the web app, then runs `gradle --no-daemon assembleRelease` in `capacitor/android`. Build-Tools 35.0.0 align, sign, and verify the APK using repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. Passwords are passed via environment references; the decoded keystore lives in a private runner temporary directory and is removed when the signing step exits. Only the verified signed APK and SHA-256 file are uploaded as workflow artifacts and assets on the triggering GitHub release. This produces an APK for direct distribution, not a Play Store AAB. See `docs/android-widget.md` for secret setup. Builds run only when a non-prerelease release targeting `main` is published; checkout builds the release tag's commit. Pushes and manual dispatch do not trigger builds. Concurrency is scoped to each release so different releases do not cancel each other. The checked-in wrapper still targets Gradle 8.14.3; CI selects Gradle 9.1.0 directly. Version codes are maintained in `capacitor/android/app/build.gradle`, not assigned by CI.
+The current workflow uses Node 22, pnpm 10, Temurin JDK 25 and Gradle 9.1.0, runs unit tests/typechecking, generates/syncs the web app, then runs `gradle --no-daemon assembleRelease` in `capacitor/android`. Build-Tools 35.0.0 align, sign, and verify the APK using repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. Passwords are passed via environment references; the decoded keystore lives in a private runner temporary directory and is removed when the signing step exits. Only the verified signed APK and SHA-256 file are uploaded as workflow artifacts and release assets. APK package identity, versionName, and versionCode must match the plan. This produces an APK for direct distribution, not a Play Store AAB. See `docs/android-widget.md` for secret setup. A Gradle version bump on main triggers the release workflow; main-only manual dispatch is available for retries. CI checks version and code against historical tags, reserves the tested commit's matching tag, uploads both verified assets to a draft, then publishes. There is no release-event build trigger. Serialized release jobs never overwrite public releases. The checked-in wrapper still targets Gradle 8.14.3; CI selects Gradle 9.1.0 directly. Version codes are maintained in `capacitor/android/app/build.gradle`, not assigned by CI.
 
 Do not repair wrapper files by regenerating the existing platform with `cap add android`. A wrapper properties file alone does not establish that wrapper scripts/JAR are available. Preserve Kotlin integration, resources and manifest entries during deliberate platform regeneration. Build outputs, caches, copied web assets and generated plugin files are ignored; native source and dependency lockfiles remain versioned. SDK XML and upstream Gradle deprecation warnings remain with current dependencies; a passing dry-run is not compilation or signature verification.
 
-`pnpm release` runs `scripts/release.mjs`: an interactive Git/GitHub CLI helper
-for stable GitHub.com releases from a clean, synchronized local `main`. After explicit
-confirmation it bumps Android version name/code, commits only the Gradle version
-file, tags that exact commit, atomically pushes `origin/main` and the new tag,
-and publishes the GitHub release targeting `main` that triggers CI.
-It does not handle signing secrets or publish automatically without confirmation.
-Partial failures preserve the current state and report recovery steps rather
-than rolling back remote changes. See `docs/android-widget.md` for the workflow.
-The helper explicitly targets GitHub.com and pins pushes to the bump commit SHA;
-ambient GitHub host/repository settings do not choose the publication destination.
+`scripts/release-plan.mjs` defines the release gate and checks APK metadata.
+`pnpm release` optionally prompts for a stable GitHub.com version bump on clean,
+synchronized main, and with confirmation commits/pushes only the Gradle file.
+It never requires gh credentials, tags, or publishes a release. For agent-driven
+releases, merge the version-bump PR plus optional `releases/vX.Y.Z.md` notes; CI
+does all publication using the repository token. Rerun a failed build at its
+original commit rather than incrementing again. Never move published tags.
+See `docs/android-widget.md` for recovery.
 
 Changes across TypeScript and Kotlin must preserve the snapshot contract and use the same service-status values. Native verification requires an Android build and device/emulator/launcher checks, not just Nuxt typechecking.
 

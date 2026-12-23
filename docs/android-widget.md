@@ -114,12 +114,14 @@ GitHub builds; this local sequence does not bump versions or publish anything.
 
 ## Signed GitHub releases
 
-Publishing a non-prerelease GitHub release targeting `main` triggers
-`.github/workflows/android-release.yml`. It builds the release tag's commit
-using Temurin JDK 25 and Gradle 9.1.0, runs tests/typechecking, generates and
-syncs the web app, and builds an unsigned release APK. Android SDK Build-Tools
-35.0.0 on the GitHub-hosted runner align, sign, and verify that APK before the
-signed APK and SHA-256 checksum are uploaded to the published release.
+A version bump in `capacitor/android/app/build.gradle` on main triggers
+`.github/workflows/android-release.yml` (or use Actions → Build Android APK
+to retry on main). CI checks historical tags and monotonically increasing
+versionCode, tests and typechecks, generates/syncs the web app, compiles,
+signs with the existing key, verifies signature and package/version metadata,
+then creates the matching tag at the tested commit, uploads the APK and
+checksum to a draft, and publishes it as latest. PR builds cannot publish.
+Do not create a release in GitHub manually.
 
 Configure these repository secrets under **Settings → Secrets and variables →
 Actions** before publishing a release:
@@ -145,8 +147,7 @@ gh secret set ANDROID_KEY_PASSWORD
 The last three commands prompt for values. Base64 is encoding, not encryption;
 treat the encoded keystore as a secret too. Never commit the keystore or its
 passwords. Use the same signing key as your locally installed release APK so
-GitHub-built releases can update it. The interactive release helper below
-updates Android's version fields; the CI workflow itself does not assign them.
+GitHub-built releases can update it. The optional helper below updates the Android version fields; the CI workflow derives the release tag from them.
 
 The workflow fails if a secret is missing or signing/verification fails. The
 decoded keystore is created with private permissions in the runner's temporary
@@ -155,34 +156,30 @@ the verified signed APK and its checksum are uploaded, never the unsigned APK
 or keystore. A differently signed debug installation cannot be updated by this
 release APK; uninstalling it normally deletes its local app data.
 
-### Interactive release helper
+### Release from a version bump
 
-Install GitHub CLI (`gh`) and sign in to GitHub.com with `gh auth login`.
-The helper accepts GitHub.com HTTPS/SSH `origin` URLs, not GitHub Enterprise hosts.
-Configure the four signing secrets above once. Your Git/GitHub credentials must allow pushing to
-`main`, creating tags, and publishing releases. This helper does not bypass
-branch protection; if direct pushes to `main` require a pull request, use the
-manual release flow after merging the version bump instead.
-Commit and push/merge your changes into `main`,
-then run from a clean, fully synchronized local `main` checkout:
+The authoritative values are both literals in `capacitor/android/app/build.gradle`.
+Increase versionName beyond every prior stable release tag, including any
+incorrectly labeled historical release, and increase versionCode above all
+historical Android tags. Commit both to main, directly or through a PR. Add
+`releases/vX.Y.Z.md` alongside the bump for the update dialog; otherwise CI
+generates release notes. The workflow uses its own repository token; neither
+GitHub CLI login nor manual tagging is needed to publish.
+
+If you prefer the optional local prompt, on a clean, synchronized main checkout:
 
 ```bash
 pnpm release
 ```
 
-The helper prompts for a patch, minor, major, or custom stable version, increments
-Android `versionCode`, and shows the exact publication plan. Nothing is edited,
-committed, pushed, or published until you type the requested confirmation. It
-then updates only `versionName` and `versionCode` in
-`capacitor/android/app/build.gradle`, commits that file, tags the exact commit,
-and atomically pushes the commit and tag to `origin`. It then publishes a
-`vX.Y.Z` GitHub release targeting `main` with generated release notes. CI
-subsequently builds/signs the APK and attaches it to that release;
-publication does not mean the APK has finished building.
+Choose the version; the helper checks existing tags and asks for confirmation.
+It commits and pushes only the version change. CI owns the tag, signing and
+publication. A Git-authenticated push is required (no separate gh login).
+If main requires review, merge a version-bump PR instead.
 
-The helper refuses dirty working trees, non-`main` branches, unsynchronized
-checkouts, non-increasing/invalid versions, and existing release tags. It does
-not create a local APK, handle signing keys/passwords, force-push, or automatically
-roll back a failed publication. If a commit, push, or publication fails, follow
-its recovery message before starting another release; the version bump may
-already be committed, tagged, or pushed. For usage help, run `pnpm release --help`.
+If a build/sign/upload fails, rerun the original Actions run, not another
+version bump. A reserved tag is reused only at the identical commit; an existing
+public release is never overwritten. An interrupted draft can be resumed for
+that commit. Never move a public tag or replace a published APK. Verify the
+release has both assets before installation; existing signing key must be
+unchanged. Run `pnpm release --help` for the optional trigger.
