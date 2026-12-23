@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Preserve the original vector on Android versions without adaptive icons. -->
-    <item type="mipmap" name="ic_launcher">@drawable/ic_launcher</item>
     <color name="launcher_icon_background">#111B17</color>
 </resources>

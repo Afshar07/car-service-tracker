@@ -121,7 +121,7 @@ jobs:
       - name: Build release APK
         if: steps.existing.outputs.skip != 'true'
         working-directory: capacitor/android
-        run: gradle --no-daemon assembleRelease testDebugUnitTest
+        run: gradle --no-daemon :app:testReleaseUnitTest :app:assembleRelease
 
       - name: Align, sign, and verify release APK
         if: steps.existing.outputs.skip != 'true'
@@ -162,18 +162,7 @@ jobs:
           cp capacitor/android/app/build/outputs/apk/release/car-service-tracker-release.apk "$APK_NAME"
           node scripts/release-plan.mjs --verify-apk "$ANDROID_HOME/build-tools/35.0.0/aapt" "$APK_NAME"
           sha256sum "$APK_NAME" > "$APK_NAME.sha256"
-          sha256sum -c "$APK_NAME.sha256"
           echo "apk=$APK_NAME" >> "$GITHUB_OUTPUT"
-
-      - name: Upload workflow artifact
-        if: steps.existing.outputs.skip != 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: car-service-tracker-android
-          if-no-files-found: error
-          path: |
-            ${{ steps.release.outputs.apk }}
-            ${{ steps.release.outputs.apk }}.sha256
 
       - name: Publish signed Android release
         if: steps.existing.outputs.skip != 'true'
@@ -203,10 +192,10 @@ jobs:
             # A previously interrupted run may have created a draft. Never replace a public release.
             jq -e 'length == 1 and .[0].draft == true' <<< "$existing" >/dev/null
           fi
-          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft | jq -e '.isDraft' >/dev/null
+          gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases" | jq -e --arg tag "$RELEASE_TAG" '[.[][] | select(.tag_name == $tag)] | length == 1 and .[0].draft' >/dev/null
           gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" "$APK_PATH" "$APK_PATH.sha256" --clobber
-          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,assets \
-            | jq -e --arg apk "$APK_PATH" '.isDraft and (.assets | any(.name == $apk and .state == "uploaded") and any(.name == ($apk + ".sha256") and .state == "uploaded"))' >/dev/null
+          gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases" \
+            | jq -e --arg tag "$RELEASE_TAG" --arg apk "$APK_PATH" '[.[][] | select(.tag_name == $tag)] | length == 1 and .[0].draft and (.[0].assets | any(.name == $apk and .state == "uploaded") and any(.name == ($apk + ".sha256") and .state == "uploaded"))' >/dev/null
           gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
-          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,assets,url \
-            | jq -e --arg apk "$APK_PATH" '(.isDraft | not) and (.assets | any(.name == $apk and .state == "uploaded") and any(.name == ($apk + ".sha256") and .state == "uploaded"))'
+          gh api "repos/${GITHUB_REPOSITORY}/releases/tags/$RELEASE_TAG" \
+            | jq -e --arg apk "$APK_PATH" '(.draft | not) and (.assets | any(.name == $apk and .state == "uploaded") and any(.name == ($apk + ".sha256") and .state == "uploaded"))'

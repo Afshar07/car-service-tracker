@@ -5,46 +5,75 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: verify-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Classify changes
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$BASE_SHA" ]]; then
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "native=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changes=$(git diff --name-only "$BASE_SHA" HEAD)
+          if grep -Fxq 'capacitor/android/app/build.gradle' <<< "$changes"; then
+            node scripts/release-plan.mjs
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          fi
+          if grep -Eq '^capacitor/' <<< "$changes"; then
+            echo "native=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "native=false" >> "$GITHUB_OUTPUT"
+          fi
+      # Release candidates are fully tested on main by the publishing workflow.
+      # Do not compile a second APK here.
       - uses: pnpm/action-setup@v4
+        if: steps.scope.outputs.release != 'true'
         with:
           version: 10
       - uses: actions/setup-node@v4
+        if: steps.scope.outputs.release != 'true'
         with:
           node-version: 22
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --dir capacitor install --ignore-workspace --frozen-lockfile
-      - name: Validate release plan when version changes
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          set -euo pipefail
-          if git diff "$BASE_SHA" HEAD -- capacitor/android/app/build.gradle | grep -E '^[-+][[:space:]]*version(Name|Code)[[:space:]]' >/dev/null; then
-            node scripts/release-plan.mjs
-          fi
+        if: steps.scope.outputs.release != 'true'
       - run: pnpm exec nuxt prepare
+        if: steps.scope.outputs.release != 'true'
       - run: pnpm test
+        if: steps.scope.outputs.release != 'true'
       - run: pnpm exec nuxt typecheck
+        if: steps.scope.outputs.release != 'true'
+      # Native-only validation for non-release PRs, without packaging an APK.
+      - run: pnpm --dir capacitor install --ignore-workspace --frozen-lockfile
+        if: steps.scope.outputs.release != 'true' && steps.scope.outputs.native == 'true'
       - run: pnpm --dir capacitor sync
+        if: steps.scope.outputs.release != 'true' && steps.scope.outputs.native == 'true'
       - uses: actions/setup-java@v4
+        if: steps.scope.outputs.release != 'true' && steps.scope.outputs.native == 'true'
         with:
           distribution: temurin
           java-version: "25"
       - uses: gradle/actions/setup-gradle@v4
+        if: steps.scope.outputs.release != 'true' && steps.scope.outputs.native == 'true'
         with:
           gradle-version: "9.1.0"
-      - run: gradle --no-daemon assembleDebug testDebugUnitTest
+      - run: gradle --no-daemon :app:testReleaseUnitTest :app:lintVitalRelease
+        if: steps.scope.outputs.release != 'true' && steps.scope.outputs.native == 'true'
         working-directory: capacitor/android
-      - name: Verify debug APK identity and version metadata
-        run: node scripts/release-plan.mjs --verify-apk "$ANDROID_HOME/build-tools/35.0.0/aapt" capacitor/android/app/build/outputs/apk/debug/app-debug.apk
