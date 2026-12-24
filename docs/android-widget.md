@@ -110,13 +110,13 @@ GitHub builds; this local sequence does not bump versions or publish anything.
 ## Widget behavior
 
 The original 4 × 2 overview is unchanged. The separate **Service dial** is
-a 2 × 2 widget for compact launcher grids: a ten-dot remaining-interval
+a 2 × 2 widget for compact launcher grids: a circular 24-dot remaining-interval
 gauge, a prominent distance, and an estimated date or explicit due status.
 It uses only neutral system colors on Android 12+, including day/night
 variants, and a neutral fallback on older Android. No special Nothing OS
 API is required; the launcher controls the actual grid and insets. The
 design draws on Nothing's [hardware-inspired micrographics and wallpaper-aware homescreen](https://nothing.tech/nothing-os)
-and Android's [widget color guidance](https://developer.android.com/develop/ui/views/appwidgets/enhance).
+with bright dots clockwise from twelve o'clock and muted remaining track, and Android's [widget color guidance](https://developer.android.com/develop/ui/views/appwidgets/enhance).
 The gauge and text use the same local forecast as the overview, not a second
 calculation. A missing interval suppresses the gauge rather than inventing
 progress; a fresh installation offers setup guidance. Both can coexist and

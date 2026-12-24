@@ -1,67 +1,88 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/compact_widget_background"
-    android:gravity="center"
-    android:orientation="vertical"
-    android:padding="10dp">
+    android:layout_height="match_parent">
 
-    <ProgressBar
-        style="?android:attr/progressBarStyleHorizontal"
-        android:id="@+id/compact_dots"
-        android:layout_width="100dp"
-        android:layout_height="12dp"
-        android:layout_marginBottom="7dp"
-        android:indeterminate="false"
-        android:minHeight="12dp"
-        android:maxHeight="12dp"
-        android:max="10"
-        android:progress="0"
-        android:progressTint="@null"
-        android:progressBackgroundTint="@null"
-        android:progressDrawable="@drawable/compact_widget_dot_progress"
-        android:contentDescription="@string/compact_widget_description" />
-
-    <TextView
-        android:id="@+id/compact_amount"
+    <!-- All three square layers use FIT_CENTER, avoiding an oval on non-square grids. -->
+    <ImageView
         android:layout_width="match_parent"
-        android:layout_height="34dp"
-        android:autoSizeTextType="uniform"
-        android:autoSizeMinTextSize="14sp"
-        android:autoSizeMaxTextSize="30sp"
-        android:autoSizeStepGranularity="1sp"
-        android:fontFamily="sans-serif-medium"
-        android:gravity="center"
-        android:includeFontPadding="false"
-        android:maxLines="1"
-        android:text="—"
-        android:textColor="@color/compact_widget_ink"
-        android:textSize="28sp" />
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitCenter"
+        android:src="@drawable/compact_widget_background" />
 
-    <TextView
-        android:id="@+id/compact_caption"
+    <ImageView
+        android:id="@+id/compact_ring_track"
         android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitCenter"
+        android:src="@drawable/compact_widget_dot_track"
+        android:tint="@color/compact_widget_track"
+        android:tintMode="src_in" />
+
+    <ImageView
+        android:id="@+id/compact_ring_active"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitCenter"
+        android:tint="@color/compact_widget_ink"
+        android:tintMode="src_in" />
+
+    <!-- Keep the text well inside the ring at the minimum supported size. -->
+    <LinearLayout
+        android:layout_width="86dp"
         android:layout_height="wrap_content"
+        android:layout_gravity="center"
         android:gravity="center"
-        android:includeFontPadding="false"
-        android:maxLines="1"
-        android:text="@string/compact_widget_caption"
-        android:textColor="@color/compact_widget_muted"
-        android:textSize="12sp" />
+        android:orientation="vertical">
 
-    <TextView
-        android:id="@+id/compact_detail"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:fontFamily="sans-serif-medium"
-        android:gravity="center"
-        android:includeFontPadding="false"
-        android:maxLines="1"
-        android:ellipsize="end"
-        android:text="@string/compact_widget_setup"
-        android:textColor="@color/compact_widget_ink"
-        android:textSize="12sp" />
-</LinearLayout>
+        <TextView
+            android:id="@+id/compact_amount"
+            android:layout_width="match_parent"
+            android:layout_height="32dp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="12sp"
+            android:autoSizeMaxTextSize="30sp"
+            android:autoSizeStepGranularity="1sp"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="—"
+            android:textColor="@color/compact_widget_ink"
+            android:textSize="26sp" />
+
+        <TextView
+            android:id="@+id/compact_caption"
+            android:layout_width="match_parent"
+            android:layout_height="15dp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="9sp"
+            android:autoSizeMaxTextSize="12sp"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="@string/compact_widget_caption"
+            android:textColor="@color/compact_widget_muted"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/compact_detail"
+            android:layout_width="match_parent"
+            android:layout_height="15dp"
+            android:layout_marginTop="5dp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="9sp"
+            android:autoSizeMaxTextSize="12sp"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="@string/compact_widget_setup"
+            android:textColor="@color/compact_widget_ink"
+            android:textSize="11sp" />
+    </LinearLayout>
+</FrameLayout>

@@ -1,4 +1,4 @@
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/compact_widget_surface" />
-    <corners android:radius="20dp" />
-</shape>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="144dp" android:height="144dp" android:viewportWidth="144" android:viewportHeight="144">
+    <path android:fillColor="@color/compact_widget_surface" android:pathData="M72,0 A72,72 0,1 1,72,144 A72,72 0,1 1,72,0 Z" />
+</vector>

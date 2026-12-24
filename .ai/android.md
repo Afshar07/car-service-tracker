@@ -14,7 +14,7 @@ Native sources under `capacitor/android/app/src/main/java/com/afshar/carservicet
 - `AppUpdatePlugin.kt`: checks the project's latest stable GitHub release, downloads the exact APK/checksum to app cache, verifies SHA-256, package identity, version and installed signer, then requests the system installer. No arbitrary download URLs are accepted from the web layer. Android permission and installer confirmation remain user-controlled.
 - `CarWidgetPlugin.kt`: persists snapshots, returns widget status, and requests launcher pinning.
 - `CarServiceWidgetProvider.kt`: renders the full overview with Android RemoteViews and opens the app when tapped.
-- `CompactServiceWidgetProvider.kt` and `CompactServiceState.kt`: independent 2 × 2 monochrome service dial rendering the same snapshot with a ten-dot remaining interval gauge and date/status.
+- `CompactServiceWidgetProvider.kt` and `CompactServiceState.kt`: independent 2 × 2 monochrome service dial rendering the same snapshot with a 24-dot circular remaining interval gauge and date/status.
 
 Widget layout, backgrounds and provider metadata live under `capacitor/android/app/src/main/res/`; registration is in `capacitor/android/app/src/main/AndroidManifest.xml`.
 
@@ -34,7 +34,7 @@ Android versions before API 26 keep the existing legacy drawable through the mip
 
 ## Behavior and limitations
 
-The overview shows estimated mileage plus service distance/status or setup guidance. The compact dial shows estimated remaining distance, remaining interval dots, and an estimated date or due status. Both share the private snapshot, with no background scheduler; pinning one does not remove or hide the other from the launcher. It retains the last snapshot while closed/offline. It does not store reading history, reimplement mileage rules, or run periodic/background/network updates. Pin requests require Android 8+ and launcher support; tapping opens the main application.
+The overview shows estimated mileage plus service distance/status or setup guidance. The compact dial shows estimated remaining distance, radial remaining interval dots, and an estimated date or due status. Both share the private snapshot, with no background scheduler; pinning one does not remove or hide the other from the launcher. It retains the last snapshot while closed/offline. It does not store reading history, reimplement mileage rules, or run periodic/background/network updates. Pin requests require Android 8+ and launcher support; tapping opens the main application.
 
 ## Build and release references
 
