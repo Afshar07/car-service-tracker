@@ -1,7 +1,0 @@
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:id="@android:id/background" android:drawable="@drawable/compact_widget_dot_track" />
-    <item android:id="@android:id/progress">
-        <clip android:clipOrientation="horizontal" android:gravity="left"
-            android:drawable="@drawable/compact_widget_dot_fill" />
-    </item>
-</layer-list>
