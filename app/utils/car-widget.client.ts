@@ -3,6 +3,7 @@ import type {
   ICarWidgetPinResult,
   ICarWidgetState,
   ICarWidgetStatus,
+  TCarWidgetVariant,
 } from "~/types/car-widget";
 
 const PLUGIN_NAME = "CarWidget";
@@ -41,7 +42,7 @@ export async function updateCarWidget(state: ICarWidgetState): Promise<void> {
   }
 }
 
-export async function requestCarWidgetPin(): Promise<ICarWidgetPinResult> {
+export async function requestCarWidgetPin(variant: TCarWidgetVariant = "overview"): Promise<ICarWidgetPinResult> {
   const capacitor = getCapacitorBridge();
   if (!capacitor?.nativePromise) {
     return { supported: false, requested: false };
@@ -50,7 +51,7 @@ export async function requestCarWidgetPin(): Promise<ICarWidgetPinResult> {
   return capacitor.nativePromise<ICarWidgetPinResult>(
     PLUGIN_NAME,
     "requestPin",
-    {},
+    { variant },
   );
 }
 

@@ -1,0 +1,6 @@
+<resources>
+    <color name="compact_widget_surface">@android:color/system_neutral1_900</color>
+    <color name="compact_widget_ink">@android:color/system_neutral1_50</color>
+    <color name="compact_widget_muted">@android:color/system_neutral1_200</color>
+    <color name="compact_widget_track">@android:color/system_neutral1_400</color>
+</resources>

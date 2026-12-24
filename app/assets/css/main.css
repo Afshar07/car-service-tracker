@@ -123,6 +123,8 @@ button { color: inherit; }
 
 .widget-card { align-items: flex-start; }
 .widget-card > div { flex: 1; }
+.widget-card__choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.widget-card__choices > button { flex: 1 1 auto; }
 .widget-card__message { color: var(--color-accent-strong) !important; font-weight: 700; }
 
 .history-transfer { margin-bottom: 20px; }

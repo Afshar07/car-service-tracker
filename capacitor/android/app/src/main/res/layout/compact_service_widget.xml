@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/compact_widget_background"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="10dp">
+
+    <ProgressBar
+        style="?android:attr/progressBarStyleHorizontal"
+        android:id="@+id/compact_dots"
+        android:layout_width="100dp"
+        android:layout_height="12dp"
+        android:layout_marginBottom="7dp"
+        android:indeterminate="false"
+        android:minHeight="12dp"
+        android:maxHeight="12dp"
+        android:max="10"
+        android:progress="0"
+        android:progressTint="@null"
+        android:progressBackgroundTint="@null"
+        android:progressDrawable="@drawable/compact_widget_dot_progress"
+        android:contentDescription="@string/compact_widget_description" />
+
+    <TextView
+        android:id="@+id/compact_amount"
+        android:layout_width="match_parent"
+        android:layout_height="34dp"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="14sp"
+        android:autoSizeMaxTextSize="30sp"
+        android:autoSizeStepGranularity="1sp"
+        android:fontFamily="sans-serif-medium"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:text="—"
+        android:textColor="@color/compact_widget_ink"
+        android:textSize="28sp" />
+
+    <TextView
+        android:id="@+id/compact_caption"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:text="@string/compact_widget_caption"
+        android:textColor="@color/compact_widget_muted"
+        android:textSize="12sp" />
+
+    <TextView
+        android:id="@+id/compact_detail"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:fontFamily="sans-serif-medium"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:text="@string/compact_widget_setup"
+        android:textColor="@color/compact_widget_ink"
+        android:textSize="12sp" />
+</LinearLayout>

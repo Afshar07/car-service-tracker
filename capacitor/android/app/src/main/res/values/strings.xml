@@ -5,4 +5,8 @@
     <string name="package_name">com.afshar.carservicetracker</string>
     <string name="custom_url_scheme">com.afshar.carservicetracker</string>
     <string name="widget_description">Estimated mileage and remaining distance until service</string>
+    <string name="compact_widget_name">Service dial</string>
+    <string name="compact_widget_description">Compact monochrome service countdown and remaining interval</string>
+    <string name="compact_widget_caption">Service interval</string>
+    <string name="compact_widget_setup">Tap to set up</string>
 </resources>

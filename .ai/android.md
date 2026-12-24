@@ -13,7 +13,8 @@ Native sources under `capacitor/android/app/src/main/java/com/afshar/carservicet
 - `MlKitOcrPlugin.kt`: `recognize({ image: base64 }) → { text }` using bundled `com.google.mlkit:text-recognition` (about 4 MB, offline; images are decoded with a 2048 px long-edge cap, OutOfMemoryError rejects so the web side falls back; no Play Services model download, no network permission). Registered in `MainActivity.kt`.
 - `AppUpdatePlugin.kt`: checks the project's latest stable GitHub release, downloads the exact APK/checksum to app cache, verifies SHA-256, package identity, version and installed signer, then requests the system installer. No arbitrary download URLs are accepted from the web layer. Android permission and installer confirmation remain user-controlled.
 - `CarWidgetPlugin.kt`: persists snapshots, returns widget status, and requests launcher pinning.
-- `CarServiceWidgetProvider.kt`: renders the saved state with Android RemoteViews and opens the app when tapped.
+- `CarServiceWidgetProvider.kt`: renders the full overview with Android RemoteViews and opens the app when tapped.
+- `CompactServiceWidgetProvider.kt` and `CompactServiceState.kt`: independent 2 × 2 monochrome service dial rendering the same snapshot with a ten-dot remaining interval gauge and date/status.
 
 Widget layout, backgrounds and provider metadata live under `capacitor/android/app/src/main/res/`; registration is in `capacitor/android/app/src/main/AndroidManifest.xml`.
 
@@ -25,15 +26,15 @@ Android versions before API 26 keep the existing legacy drawable through the mip
 
 `app/types/car-widget.ts` and `app/utils/car-widget.client.ts` define the web/native boundary. Calls require a native platform, the available `CarWidget` plugin, and Capacitor's `nativePromise` bridge.
 
-- `update(state)`: optional estimated mileage and remaining-km numbers, required service status and update timestamp. Native code rounds numbers, saves the snapshot to private SharedPreferences, and refreshes widget instances.
-- `getStatus()`: reports whether widgets are added and their count.
-- `requestPin()`: reports pin support and whether the request was issued, not proof that the launcher/user completed placement.
+- `update(state)`: optional estimated mileage and remaining-km numbers, required service status and update timestamp. Optional remaining fraction and estimated service date label support the compact dial; native code rounds numbers, saves the snapshot to private SharedPreferences, and refreshes widget instances.
+- `getStatus()`: reports whether widgets are added, their combined count and the two variant counts.
+- `requestPin({ variant })`: reports pin support and whether the request was issued, not proof that the launcher/user completed placement.
 
 `useCarData()` computes and pushes snapshots after load and each data/settings mutation. `index.vue` checks widget status on mount and when the document becomes visible. Web update failures are caught/logged; native availability gates the widget UI. The Android-only update entry uses the shared `AppDialog` and tokens; browser PWA updates are unchanged. GitHub API and release asset requests occur only after a manual check/download, not in the background. The app never uninstalls an older version.
 
 ## Behavior and limitations
 
-The widget shows estimated mileage plus service distance/status or setup guidance. It retains the last snapshot while closed/offline. It does not store reading history, reimplement mileage rules, or run periodic/background/network updates. Pin requests require Android 8+ and launcher support; tapping opens the main application.
+The overview shows estimated mileage plus service distance/status or setup guidance. The compact dial shows estimated remaining distance, remaining interval dots, and an estimated date or due status. Both share the private snapshot, with no background scheduler; pinning one does not remove or hide the other from the launcher. It retains the last snapshot while closed/offline. It does not store reading history, reimplement mileage rules, or run periodic/background/network updates. Pin requests require Android 8+ and launcher support; tapping opens the main application.
 
 ## Build and release references
 

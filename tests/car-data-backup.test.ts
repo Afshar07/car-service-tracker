@@ -43,6 +43,22 @@ describe("automatic history recovery and mutations", () => {
     expect(mocks.updateCarWidget).toHaveBeenCalled();
   });
 
+  it("shares the effective service interval with both widgets, including an overdue clamp", async () => {
+    const marked = { ...reading, recordedAt: new Date(Date.now() - 1000).toISOString() };
+    mocks.getMileageReadings.mockResolvedValue([marked]);
+    mocks.getServiceSettings.mockResolvedValue(settings);
+    const data = useCarData();
+    await data.load();
+    expect(mocks.updateCarWidget).toHaveBeenLastCalledWith(expect.objectContaining({
+      remainingKm: 10000, remainingFraction: 1, status: "on-track",
+    }));
+    await data.addReading({ ...marked, id: "two", mileageKm: 112000, servicePerformed: false,
+      recordedAt: new Date().toISOString() });
+    expect(mocks.updateCarWidget).toHaveBeenLastCalledWith(expect.objectContaining({
+      remainingFraction: 0, status: "overdue",
+    }));
+  });
+
   it("keeps current IndexedDB data over an older backup on update", async () => {
     mocks.getMileageReadings.mockResolvedValue([reading]);
     const data = useCarData();

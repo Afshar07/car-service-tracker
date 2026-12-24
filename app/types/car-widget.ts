@@ -1,8 +1,12 @@
 import type { TServiceStatus } from "~/types/car";
 
+export type TCarWidgetVariant = "overview" | "compact";
+
 export interface ICarWidgetState {
   estimatedMileageKm?: number;
   remainingKm?: number;
+  remainingFraction?: number;
+  estimatedServiceDateLabel?: string;
   status: TServiceStatus;
   updatedAt: string;
 }
@@ -15,6 +19,8 @@ export interface ICarWidgetPinResult {
 export interface ICarWidgetStatus {
   isAdded: boolean;
   widgetCount: number;
+  overviewCount?: number;
+  compactCount?: number;
 }
 
 export interface ICapacitorWidgetBridge {
