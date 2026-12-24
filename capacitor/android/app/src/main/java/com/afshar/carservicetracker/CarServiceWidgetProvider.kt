@@ -29,11 +29,14 @@ class CarServiceWidgetProvider : AppWidgetProvider() {
         const val KEY_REMAINING_KM = "remaining_km"
         const val KEY_STATUS = "status"
         const val KEY_UPDATED_AT = "updated_at"
+        const val KEY_REMAINING_FRACTION = "remaining_fraction"
+        const val KEY_ESTIMATED_SERVICE_DATE = "estimated_service_date"
 
         fun updateAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
             val provider = ComponentName(context, CarServiceWidgetProvider::class.java)
             manager.updateAppWidget(provider, buildViews(context))
+            CompactServiceWidgetProvider.updateAll(context)
         }
 
         private fun buildViews(context: Context): RemoteViews {

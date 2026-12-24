@@ -1,0 +1,6 @@
+<resources>
+    <color name="compact_widget_surface">#F1F0EF</color>
+    <color name="compact_widget_ink">#211F1E</color>
+    <color name="compact_widget_muted">#575351</color>
+    <color name="compact_widget_track">#827D79</color>
+</resources>

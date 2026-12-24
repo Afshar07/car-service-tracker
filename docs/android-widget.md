@@ -1,6 +1,6 @@
 # Android wrapper and home-screen widget
 
-The PWA remains the main application. The Android project in `capacitor/` packages the statically generated Nuxt output and adds one native widget.
+The PWA remains the main application. The Android project in `capacitor/` packages the statically generated Nuxt output and adds two native widgets.
 
 ## Data flow
 
@@ -9,6 +9,8 @@ The PWA remains the main application. The Android project in `capacitor/` packag
 - estimated mileage
 - remaining kilometers
 - service status
+- remaining fraction of the effective service interval (optional)
+- estimated service date label (optional, only when the shared forecast has a date)
 - update timestamp
 
 Android stores the snapshot in private `SharedPreferences` and refreshes all widget instances. The widget therefore keeps the last known state while the app is closed or offline. Android does not duplicate the application's mileage or service calculations.
@@ -107,9 +109,25 @@ GitHub builds; this local sequence does not bump versions or publish anything.
 
 ## Widget behavior
 
+The original 4 × 2 overview is unchanged. The separate **Service dial** is
+a 2 × 2 widget for compact launcher grids: a ten-dot remaining-interval
+gauge, a prominent distance, and an estimated date or explicit due status.
+It uses only neutral system colors on Android 12+, including day/night
+variants, and a neutral fallback on older Android. No special Nothing OS
+API is required; the launcher controls the actual grid and insets. The
+design draws on Nothing's [hardware-inspired micrographics and wallpaper-aware homescreen](https://nothing.tech/nothing-os)
+and Android's [widget color guidance](https://developer.android.com/develop/ui/views/appwidgets/enhance).
+The gauge and text use the same local forecast as the overview, not a second
+calculation. A missing interval suppresses the gauge rather than inventing
+progress; a fresh installation offers setup guidance. Both can coexist and
+pin separately. Due and overdue are conveyed with words instead of color.
+The date and distance are estimates from the last app refresh, not a live
+odometer; opening the app refreshes the snapshot.
+
+
 - Tapping anywhere opens the application's main screen.
 - Every record/service mutation refreshes the saved snapshot.
-- Android 8+ launchers that support pinning can show a pin prompt through the in-app **Add widget** action.
+- Android 8+ launchers that support pinning can show a pin prompt through the in-app widget choices.
 - The widget has no periodic network or background work.
 
 ## Signed GitHub releases

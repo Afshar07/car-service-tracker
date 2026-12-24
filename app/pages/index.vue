@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { IMileageReading, IServiceSettings } from "~/types/car";
+import type { TCarWidgetVariant } from "~/types/car-widget";
 import {
   backtestLatestMileage,
   calculateMileageForecast,
@@ -85,7 +86,9 @@ const saving = ref(false);
 const editingReading = ref<IMileageReading>();
 const lastServiceMileageInput = ref("");
 const serviceIntervalInput = ref("10000");
-const canAddWidget = ref(false);
+const widgetAvailable = ref(false);
+const overviewAdded = ref(false);
+const compactAdded = ref(false);
 const widgetPinMessage = ref("");
 
 const forecastTime = ref(new Date());
@@ -152,12 +155,14 @@ function openSettings(): void {
 
 async function refreshWidgetStatus(): Promise<void> {
   if (!isNativeWidgetAvailable()) {
-    canAddWidget.value = false;
+    widgetAvailable.value = false;
     return;
   }
 
   const status = await getCarWidgetStatus();
-  canAddWidget.value = !status.isAdded;
+  widgetAvailable.value = true;
+  overviewAdded.value = (status.overviewCount ?? status.widgetCount) > 0;
+  compactAdded.value = (status.compactCount ?? 0) > 0;
 }
 
 function handleVisibilityChange(): void {
@@ -168,9 +173,9 @@ function handleVisibilityChange(): void {
   }
 }
 
-async function addWidget(): Promise<void> {
+async function addWidget(variant: TCarWidgetVariant): Promise<void> {
   widgetPinMessage.value = "";
-  const result = await requestCarWidgetPin();
+  const result = await requestCarWidgetPin(variant);
   widgetPinMessage.value = result.requested
     ? "Choose where to place the widget on your home screen."
     : "Your launcher does not support adding widgets from inside the app. Add it from the home-screen widget picker.";
@@ -293,13 +298,16 @@ onBeforeUnmount(() => {
         </button>
       </section>
 
-      <section v-if="canAddWidget" class="setup-card widget-card">
+      <section v-if="widgetAvailable && (!overviewAdded || !compactAdded)" class="setup-card widget-card">
         <div>
-          <strong>Home-screen widget</strong>
-          <p>See your estimated mileage and service countdown without opening the app.</p>
+          <strong>Home-screen widgets</strong>
+          <p>Pick a glanceable service dial or the full mileage overview.</p>
           <p v-if="widgetPinMessage" class="widget-card__message">{{ widgetPinMessage }}</p>
+          <div class="widget-card__choices">
+            <button v-if="!compactAdded" class="button button--secondary" type="button" @click="addWidget('compact')">Service dial · 2 × 2</button>
+            <button v-if="!overviewAdded" class="button button--secondary" type="button" @click="addWidget('overview')">Overview · 4 × 2</button>
+          </div>
         </div>
-        <button class="button button--secondary" type="button" @click="addWidget">Add widget</button>
       </section>
 
       <section v-if="!serviceSettings && currentMileageKm !== undefined" class="setup-card">
