@@ -29,6 +29,25 @@ class ServiceDialTypographyTest {
         assertEquals(digits.maxOf { it.y + it.radius }, unit.maxOf { it.y + it.radius }, 1f)
     }
 
+    @Test fun uppercaseLabelsAndDatesFitTheMask() {
+        val labels = listOf("Left · est.", "Due soon", "Service due", "Overdue", "Next service", "Service", "Tap to set up") +
+            listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec").map { "Est. $it 25" }
+        labels.forEach { label ->
+            val dots = requireNotNull(ServiceDialTypography.labelLayout(label))
+            assertTrue(dots.isNotEmpty())
+            assertEquals(dots, ServiceDialTypography.labelLayout(label.uppercase(java.util.Locale.US)))
+            dots.forEach { dot ->
+                assertTrue(dot.x - dot.radius >= 0f)
+                assertTrue(dot.x + dot.radius <= ServiceDialTypography.WIDTH)
+                assertTrue(dot.y - dot.radius >= 0f)
+                assertTrue(dot.y + dot.radius <= ServiceDialTypography.LABEL_HEIGHT)
+            }
+        }
+        assertNull(ServiceDialTypography.labelLayout(" "))
+        assertNull(ServiceDialTypography.labelLayout("تاریخ"))
+        assertNull(ServiceDialTypography.labelLayout("A".repeat(100)))
+    }
+
     @Test fun formattedSnapshotAmountsKeepExactNumbers() {
         val states = listOf(
             CompactServiceState.from(1280, "on-track", .5f, "Jan 25"),

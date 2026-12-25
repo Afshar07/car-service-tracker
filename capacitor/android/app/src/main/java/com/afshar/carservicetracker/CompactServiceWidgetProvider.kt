@@ -55,8 +55,9 @@ class CompactServiceWidgetProvider : AppWidgetProvider() {
                 if (hasAmount) {
                     setImageViewBitmap(R.id.compact_amount_dots, renderAmountMask(state.amount))
                 }
-                setTextViewText(R.id.compact_caption, if (hasAmount) state.caption.removePrefix("km ") else state.caption)
-                setTextViewText(R.id.compact_detail, state.detail)
+                val caption = if (hasAmount) state.caption.removePrefix("km ") else "Service"
+                setDotLabel(R.id.compact_caption, R.id.compact_caption_dots, caption)
+                setDotLabel(R.id.compact_detail, R.id.compact_detail_dots, state.detail)
                 val ringVisibility = if (state.remainingDots == null) View.INVISIBLE else View.VISIBLE
                 setViewVisibility(R.id.compact_ring_track, ringVisibility)
                 setViewVisibility(R.id.compact_ring_active, ringVisibility)
@@ -78,15 +79,24 @@ class CompactServiceWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        private fun renderAmountMask(amount: String): Bitmap {
-            val bitmap = Bitmap.createBitmap(
-                ServiceDialTypography.WIDTH, ServiceDialTypography.HEIGHT, Bitmap.Config.ARGB_8888,
-            )
+        private fun RemoteViews.setDotLabel(textId: Int, imageId: Int, label: String) {
+            val dots = ServiceDialTypography.labelLayout(label)
+            setTextViewText(textId, label)
+            setViewVisibility(textId, if (dots == null) View.VISIBLE else View.GONE)
+            setViewVisibility(imageId, if (dots == null) View.GONE else View.VISIBLE)
+            if (dots != null) {
+                setImageViewBitmap(imageId, renderTypographyMask(dots, ServiceDialTypography.LABEL_HEIGHT))
+            }
+        }
+
+        private fun renderAmountMask(amount: String): Bitmap =
+            renderTypographyMask(ServiceDialTypography.layout(amount), ServiceDialTypography.HEIGHT)
+
+        private fun renderTypographyMask(dots: List<ServiceDialTypography.Dot>, height: Int): Bitmap {
+            val bitmap = Bitmap.createBitmap(ServiceDialTypography.WIDTH, height, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-            ServiceDialTypography.layout(amount).forEach { dot ->
-                canvas.drawCircle(dot.x, dot.y, dot.radius, paint)
-            }
+            dots.forEach { dot -> canvas.drawCircle(dot.x, dot.y, dot.radius, paint) }
             return bitmap
         }
 
