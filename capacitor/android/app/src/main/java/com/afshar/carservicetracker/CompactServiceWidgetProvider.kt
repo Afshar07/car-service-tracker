@@ -49,7 +49,13 @@ class CompactServiceWidgetProvider : AppWidgetProvider() {
 
             return RemoteViews(context.packageName, R.layout.compact_service_widget).apply {
                 setTextViewText(R.id.compact_amount, state.amount)
-                setTextViewText(R.id.compact_caption, state.caption)
+                val hasAmount = state.amount != "—"
+                setViewVisibility(R.id.compact_amount, if (hasAmount) View.GONE else View.VISIBLE)
+                setViewVisibility(R.id.compact_amount_dots, if (hasAmount) View.VISIBLE else View.GONE)
+                if (hasAmount) {
+                    setImageViewBitmap(R.id.compact_amount_dots, renderAmountMask(state.amount))
+                }
+                setTextViewText(R.id.compact_caption, if (hasAmount) state.caption.removePrefix("km ") else state.caption)
                 setTextViewText(R.id.compact_detail, state.detail)
                 val ringVisibility = if (state.remainingDots == null) View.INVISIBLE else View.VISIBLE
                 setViewVisibility(R.id.compact_ring_track, ringVisibility)
@@ -70,6 +76,18 @@ class CompactServiceWidgetProvider : AppWidgetProvider() {
                     context, 1, openApp, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                 ))
             }
+        }
+
+        private fun renderAmountMask(amount: String): Bitmap {
+            val bitmap = Bitmap.createBitmap(
+                ServiceDialTypography.WIDTH, ServiceDialTypography.HEIGHT, Bitmap.Config.ARGB_8888,
+            )
+            val canvas = Canvas(bitmap)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+            ServiceDialTypography.layout(amount).forEach { dot ->
+                canvas.drawCircle(dot.x, dot.y, dot.radius, paint)
+            }
+            return bitmap
         }
 
         // One square mask geometry for both layers. FIT_CENTER in XML keeps all

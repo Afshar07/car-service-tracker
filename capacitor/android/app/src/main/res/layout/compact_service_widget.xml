@@ -39,21 +39,36 @@
         android:gravity="center"
         android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/compact_amount"
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="32dp"
-            android:autoSizeTextType="uniform"
-            android:autoSizeMinTextSize="12sp"
-            android:autoSizeMaxTextSize="30sp"
-            android:autoSizeStepGranularity="1sp"
-            android:fontFamily="sans-serif-medium"
-            android:gravity="center"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:text="—"
-            android:textColor="@color/compact_widget_ink"
-            android:textSize="26sp" />
+            android:layout_height="32dp">
+
+            <TextView
+                android:id="@+id/compact_amount"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="12sp"
+                android:autoSizeMaxTextSize="30sp"
+                android:autoSizeStepGranularity="1sp"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="—"
+                android:textColor="@color/compact_widget_ink"
+                android:textSize="26sp" />
+
+            <ImageView
+                android:id="@+id/compact_amount_dots"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:tint="@color/compact_widget_ink"
+                android:tintMode="src_in"
+                android:visibility="gone" />
+        </FrameLayout>
 
         <TextView
             android:id="@+id/compact_caption"
