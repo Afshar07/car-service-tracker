@@ -10,6 +10,8 @@ import {
   saveServiceSettings,
 } from "~/utils/car-database";
 import { updateCarWidget } from "~/utils/car-widget.client";
+import { createServiceReminderPlan } from "~/utils/service-reminder";
+import { syncServiceReminder } from "~/utils/service-reminder.client";
 import {
   calculateMileageForecast,
   resolveEffectiveServiceSettings,
@@ -32,10 +34,11 @@ export function useCarData() {
 
   async function syncWidget(): Promise<void> {
     const now = new Date();
-    const { estimatedCurrentMileageKm: estimatedMileageKm, summary } =
-      calculateMileageForecast(readings.value, serviceSettings.value, now);
+    const forecast = calculateMileageForecast(readings.value, serviceSettings.value, now);
+    const { estimatedCurrentMileageKm: estimatedMileageKm, summary } = forecast;
 
-    const interval = resolveEffectiveServiceSettings(readings.value, serviceSettings.value)?.serviceIntervalKm;
+    const effectiveSettings = resolveEffectiveServiceSettings(readings.value, serviceSettings.value);
+    const interval = effectiveSettings?.serviceIntervalKm;
     const remainingFraction = summary.remainingKm !== undefined && interval && interval > 0
       ? Math.max(0, Math.min(1, summary.remainingKm / interval))
       : undefined;
@@ -50,6 +53,7 @@ export function useCarData() {
       status: summary.status,
       updatedAt: now.toISOString(),
     });
+    await syncServiceReminder(createServiceReminderPlan(forecast, effectiveSettings, now));
   }
 
   async function syncBackup(): Promise<void> {
