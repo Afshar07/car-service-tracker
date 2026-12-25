@@ -30,6 +30,7 @@ internal data class CompactServiceState(
                 amount = amount,
                 caption = if (remaining < 0L) "km overdue" else "km left · est.",
                 detail = when {
+                    remaining < 0L -> "Overdue"
                     overdue -> "Service due"
                     status == "due-soon" -> "Due soon"
                     !dateLabel.isNullOrBlank() -> "Est. $dateLabel"

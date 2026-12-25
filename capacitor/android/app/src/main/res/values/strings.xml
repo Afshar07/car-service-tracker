@@ -7,6 +7,5 @@
     <string name="widget_description">Estimated mileage and remaining distance until service</string>
     <string name="compact_widget_name">Service dial</string>
     <string name="compact_widget_description">Circular monochrome service countdown and dotted remaining interval</string>
-    <string name="compact_widget_caption">Service interval</string>
     <string name="compact_widget_setup">Tap to set up</string>
 </resources>
