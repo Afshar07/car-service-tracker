@@ -26,7 +26,7 @@ class CompactServiceStateTest {
         val overdue = CompactServiceState.from(-250, "overdue", 0f, null)
         assertEquals("250", overdue.amount)
         assertEquals("km overdue", overdue.caption)
-        assertEquals("Service due", overdue.detail)
+        assertEquals("Overdue", overdue.detail)
         assertEquals(0, overdue.remainingDots)
         assertEquals("Service due", CompactServiceState.from(0, "overdue", 0f, null).detail)
         assertEquals("Due soon", CompactServiceState.from(50, "due-soon", .005f, "Jan 1").detail)

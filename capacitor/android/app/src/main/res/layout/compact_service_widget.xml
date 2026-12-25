@@ -72,35 +72,6 @@
 
         <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="15dp">
-
-            <TextView
-                android:id="@+id/compact_caption"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:autoSizeTextType="uniform"
-                android:autoSizeMinTextSize="9sp"
-                android:autoSizeMaxTextSize="12sp"
-                android:gravity="center"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text="@string/compact_widget_caption"
-                android:textColor="@color/compact_widget_muted"
-                android:textSize="11sp" />
-
-            <ImageView
-                android:id="@+id/compact_caption_dots"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:importantForAccessibility="no"
-                android:scaleType="fitCenter"
-                android:tint="@color/compact_widget_muted"
-                android:tintMode="src_in"
-                android:visibility="gone" />
-        </FrameLayout>
-
-        <FrameLayout
-            android:layout_width="match_parent"
             android:layout_height="15dp"
             android:layout_marginTop="5dp">
 

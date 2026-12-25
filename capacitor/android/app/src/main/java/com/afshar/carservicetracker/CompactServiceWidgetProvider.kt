@@ -55,8 +55,6 @@ class CompactServiceWidgetProvider : AppWidgetProvider() {
                 if (hasAmount) {
                     setImageViewBitmap(R.id.compact_amount_dots, renderAmountMask(state.amount))
                 }
-                val caption = if (hasAmount) state.caption.removePrefix("km ") else "Service"
-                setDotLabel(R.id.compact_caption, R.id.compact_caption_dots, caption)
                 setDotLabel(R.id.compact_detail, R.id.compact_detail_dots, state.detail)
                 val ringVisibility = if (state.remainingDots == null) View.INVISIBLE else View.VISIBLE
                 setViewVisibility(R.id.compact_ring_track, ringVisibility)
