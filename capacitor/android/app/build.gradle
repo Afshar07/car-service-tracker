@@ -17,8 +17,8 @@ android {
         minSdkVersion 24
         targetSdkVersion 36
         // Gradle is the source of truth for release tags and APK versions.
-        versionCode 7
-        versionName "1.3.2"
+        versionCode 8
+        versionName "1.4.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
             ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~"
